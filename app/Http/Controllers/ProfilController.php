@@ -16,7 +16,7 @@ class ProfilController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         $profil = ProfilSanggar::with(['logo', 'fotoPembina', 'headers'])->first();
 
@@ -26,6 +26,8 @@ class ProfilController extends Controller
 
         $search = $request->input('search');
         $peranFilters = $request->input('peran', []); // Array peran ['pengurus', 'pelatih', 'anggota']
+
+        $routeTarget = $request->path();
 
         $isFiltered = !empty($search) || !empty($peranFilters);
 
