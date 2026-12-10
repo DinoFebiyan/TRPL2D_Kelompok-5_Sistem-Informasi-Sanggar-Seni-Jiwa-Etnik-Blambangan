@@ -71,13 +71,11 @@ class TC_BRT_007_BeritaPublikCariFilterTest extends BeritaTestCase
         ]);
 
         $this->get(route('umum.berita-detail', $berita->id))
-            ->dump()
             ->assertOk()
             ->assertSee('Juara Festival Tari')
             ->assertSee('Sanggar meraih penghargaan.')
             ->assertSee('storage/berita/juara_wm.jpg', false);
 
-            dump($dinoGanteng);
     }
 
     public function test_brt_007_detail_tidak_tayang_tidak_dapat_diakses(): void
