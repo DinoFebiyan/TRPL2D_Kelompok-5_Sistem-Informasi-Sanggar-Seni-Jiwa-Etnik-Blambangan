@@ -489,7 +489,7 @@
       <h1>{{ $berita->judul }}</h1>
 
       <div class="news-meta-bar">
-        <span>📅 {{ \Carbon\Carbon::parse($berita->tgl_terbit)->translatedFormat('d F Y') }}</span>
+        <span>📅 {{ \Carbon\Carbon::parse($berita->created_at)->translatedFormat('d F Y') }}</span>
         <span>👤 Oleh: {{ $berita->user->name ?? 'Admin JEB' }}</span>
       </div>
     </div>

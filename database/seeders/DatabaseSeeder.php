@@ -129,7 +129,7 @@ class DatabaseSeeder extends Seeder
             for ($i = 1; $i <= 10; $i++) {
                 $katalog = Katalog::create([
                     'nama_katalog' => 'Kostum Tari '.$i,
-                    'kategori' => 'Tradisional',
+                    'kategori' => 'Kostum',
                     'stok' => 5,
                     'deskripsi' => 'Deskripsi kostum tari ke-'.$i.'.',
                     'status' => 'tersedia',

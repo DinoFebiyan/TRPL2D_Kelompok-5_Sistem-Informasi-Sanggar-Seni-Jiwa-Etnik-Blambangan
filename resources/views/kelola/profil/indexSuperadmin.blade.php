@@ -8,8 +8,8 @@
 <style>
     /* =========================================================
        OVERRIDE LAYOUT — buka gembok scroll horizontal
-       Layout superadmin: .content punya padding, tidak ada overflow
-       tapi kita paksa auto agar anak boleh scroll
+       Layout admin punya .content dengan overflow yang bisa
+       blokir wrapper tabel. Kita paksa auto di mobile.
        ========================================================= */
     @media (max-width: 992px) {
         .content {
@@ -22,6 +22,7 @@
         .main {
             overflow-x: hidden !important;
             max-width: 100vw !important;
+            min-width: 0 !important;
         }
     }
 
@@ -47,6 +48,7 @@
     .badge-aktif { background: #dcfce7; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; }
     .badge-nonaktif { background: #fee2e2; color: #ef4444; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; }
 
+    /* Header tabel dengan tombol tambah */
     .prof-table-header {
         display: flex;
         justify-content: space-between;
@@ -68,8 +70,22 @@
         white-space: nowrap;
     }
 
-    .btn-aksi-edit { color: #3b82f6; text-decoration: none; margin-right: 10px; font-weight: 600; }
-    .btn-aksi-hapus { color: #ef4444; border: none; background: none; cursor: pointer; font-weight: 600; padding: 0; font-family: inherit; }
+    /* Action buttons di tabel */
+    .btn-aksi-edit {
+        color: #3b82f6;
+        text-decoration: none;
+        margin-right: 10px;
+        font-weight: 600;
+    }
+    .btn-aksi-hapus {
+        color: #ef4444;
+        border: none;
+        background: none;
+        cursor: pointer;
+        font-weight: 600;
+        padding: 0;
+        font-family: inherit;
+    }
 
     /* ==========================================
        RESPONSIVE
@@ -78,8 +94,10 @@
         .info-grid { grid-template-columns: 1fr !important; }
         .full-width, .photo-row { grid-column: span 1 !important; }
         .photo-row { flex-direction: column !important; }
+
         .prof-card-card { padding: 18px 15px !important; }
 
+        /* ✅ Header card */
         .prof-card-card h3 {
             flex-direction: column !important;
             align-items: flex-start !important;
@@ -92,27 +110,27 @@
             min-height: 40px !important;
         }
 
+        /* ✅ Header tabel stack */
         .prof-table-header {
-            display: flex !important;
             flex-direction: column !important;
             align-items: stretch !important;
             gap: 12px !important;
             margin-bottom: 18px !important;
         }
 
-        /* ✅ Tombol Tambah Personel — super defensive */
+        /* ✅ Tombol Tambah Personel — full width di mobile */
         .btn-tambah-personel {
             display: flex !important;
             width: 100% !important;
             min-width: 0 !important;
-            min-height: 48px !important;
-            padding: 12px 20px !important;
+            min-height: 44px !important;
+            padding: 12px 16px !important;
             justify-content: center !important;
             align-items: center !important;
             gap: 8px !important;
             background-color: #e2c0c0 !important;
             color: #5a1a1a !important;
-            font-size: 0.95rem !important;
+            font-size: 0.9rem !important;
             font-weight: 700 !important;
             border-radius: 12px !important;
             text-decoration: none !important;
@@ -127,16 +145,16 @@
             color: inherit !important;
         }
 
-        /* ✅ CARD: overflow VISIBLE (bukan hidden!) supaya anak bisa scroll */
+        /* ✅ Card: overflow visible supaya anak bisa scroll */
         .prof-table-card {
             padding: 18px 12px !important;
             width: 100% !important;
             max-width: 100% !important;
             box-sizing: border-box !important;
-            overflow: visible !important;   /* ⬅️ INI KUNCI UTAMA */
+            overflow: visible !important;
         }
 
-        /* ✅ Wrapper tabel — paksa scroll */
+        /* ✅ Wrapper tabel — paksa scroll horizontal */
         .table-responsive-wrapper {
             display: block !important;
             width: 100% !important;
@@ -154,6 +172,7 @@
         .table-responsive-wrapper::-webkit-scrollbar-track { background: #f1f1f1 !important; border-radius: 3px !important; }
         .table-responsive-wrapper::-webkit-scrollbar-thumb { background: #c0a0a0 !important; border-radius: 3px !important; }
 
+        /* Tabel lebar minimum */
         .prof-table {
             display: table !important;
             min-width: 900px !important;
@@ -172,7 +191,7 @@
 </style>
 
 <div class="prof-wrapper">
-    {{-- INFORMASI UMUM --}}
+    {{-- HANYA EDIT TEXT & DOKUMEN TUNGGAL --}}
     <div class="prof-card-card">
         <h3>
             <span>Informasi Umum Sanggar</span>
@@ -268,9 +287,9 @@
                         <td>{{ $item->no_handphone }}</td>
                         <td><span class="{{ $item->status == 'aktif' ? 'badge-aktif' : 'badge-nonaktif' }}">{{ ucfirst($item->status) }}</span></td>
                         <td>
-                            <a href="{{ route('superadmin.edit-pelatih', $item->id) }}" class="btn-aksi-edit">Edit</a>
+                            <a href="{{ route('admin.edit-pelatih', $item->id) }}" class="btn-aksi-edit">Edit</a>
                             <button class="btn-aksi-hapus" onclick="showPopupHapus('delete-pelatih-{{ $item->id }}')">Hapus</button>
-                            <form id="delete-pelatih-{{ $item->id }}" action="{{ route('superadmin.hapus-pelatih', $item->id) }}" method="POST" style="display:none;">
+                            <form id="delete-pelatih-{{ $item->id }}" action="{{ route('admin.hapus-pelatih', $item->id) }}" method="POST" style="display:none;">
                                 @csrf @method('DELETE')
                             </form>
                         </td>
@@ -283,42 +302,59 @@
         </div>
         <div style="margin-top:15px;">{{ $pelatih->links() }}</div>
     </div>
+
     {{-- DAFTAR ANGGOTA --}}
     <div class="prof-table-card">
         <div class="prof-table-header">
             <h3 style="margin: 0;">Daftar Anggota</h3>
-            <a href="{{ route('superadmin.tambah-anggota') }}" class="btn-tambah-personel">
+            <a href="{{ route('admin.tambah-anggota') }}" class="btn-tambah-personel">
                 <i class="fas fa-plus"></i> <span>Tambah Anggota</span>
             </a>
         </div>
         <div class="table-responsive-wrapper">
             <table class="prof-table">
                 <thead>
-                    <tr><th>Foto</th><th>Nama Lengkap</th><th>Instagram</th><th>No HP</th><th>Status</th><th>Aksi</th></tr>
+                    <tr>
+                        <th>Foto</th>
+                        <th>NIA</th> <!-- 👈 Kolom Baru -->
+                        <th>Nama Lengkap</th>
+                        <th>Jabatan / Peran</th>
+                        <th>Masa Bakti / Sejak</th> <!-- 👈 Kolom Baru -->
+                        <th>No HP</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
                 </thead>
                 <tbody>
                     @forelse($anggota as $item)
                     <tr>
                         <td>
-                            <div class="prof-foto-frame">
-                                <img src="{{ $item->galeri->isNotEmpty() ? asset('storage/' . $item->galeri->first()->path) : 'https://ui-avatars.com/api/?name='.urlencode($item->nama) }}">
-                            </div>
+                            @if($item->galeri && $item->galeri->isNotEmpty())
+                                <img src="{{ asset('storage/' . $item->galeri->first()->path) }}" alt="Foto" style="width: 45px; height: 45px; object-fit: cover; border-radius: 50%;">
+                            @else
+                                <span class="text-muted">Tidak ada foto</span>
+                            @endif
                         </td>
-                        <td style="font-weight:600">{{ $item->nama }}</td>
-                        <td>{{ $item->instagram ?? '-' }}</td>
+                        <td><strong>{{ $item->nia }}</strong></td> <!-- 👈 Menampilkan NIA -->
+                        <td>{{ $item->nama }}</td>
+                        <td>{{ $item->jabatan }}</td>
+                        <td>{{ $item->masa_bakti ?? '-' }}</td> <!-- 👈 Menampilkan Masa Bakti / Periode -->
                         <td>{{ $item->no_handphone }}</td>
-                        <td><span class="{{ $item->status == 'aktif' ? 'badge-aktif' : 'badge-nonaktif' }}">{{ ucfirst($item->status) }}</span></td>
                         <td>
-                            <a href="{{ route('superadmin.edit-anggota', $item->id) }}" class="btn-aksi-edit">Edit</a>
+                            <span class="badge {{ $item->status == 'aktif' ? 'bg-success' : 'bg-secondary' }}">
+                                {{ ucfirst($item->status) }}
+                            </span>
+                        </td>
+                        <td>
+                            <!-- Tombol Aksi (Edit / Hapus) tetap seperti sebelumnya -->
+                            <a href="{{ route('admin.edit-anggota', $item->id) }}" class="btn-aksi-edit">Edit</a>
                             <button class="btn-aksi-hapus" onclick="showPopupHapus('delete-anggota-{{ $item->id }}')">Hapus</button>
-                            <form id="delete-anggota-{{ $item->id }}" action="{{ route('superadmin.hapus-anggota', $item->id) }}" method="POST" style="display:none;">
+                            <form id="delete-anggota-{{ $item->id }}" action="{{ route('admin.hapus-anggota', $item->id) }}" method="POST" style="display:none;">
                                 @csrf @method('DELETE')
                             </form>
                         </td>
                     </tr>
-                    @empty
-                    <tr><td colspan="7" style="text-align:center;">Daftar anggota kosong.</td></tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
         </div>
