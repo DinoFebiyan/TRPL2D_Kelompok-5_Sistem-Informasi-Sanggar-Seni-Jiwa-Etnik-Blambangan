@@ -586,4 +586,194 @@ class ProfilController extends Controller
             abort(403, 'Anda tidak memiliki akses.');
         }
     }
+
+    // ─────────────────────────────────────────────────────────
+    //  Method untuk Anggota (CRUD)
+    // ─────────────────────────────────────────────────────────
+
+    public function tambahAnggota()
+    {
+        return view('kelola.profil.tambah-anggota');
+    }
+
+    public function storeAnggota(Request $request)
+    {
+        $request->validate([
+            'nia' => 'required|string|max:255',
+            'nama' => 'required|string|max:255',
+            'instagram' => 'nullable|string|max:255',
+            'no_hp' => 'required|string|max:20',
+            'status' => 'required|in:aktif,nonaktif',
+            'deskripsi' => 'nullable|string',
+            'prestasi' => 'nullable|string',
+            'masa_bakti' => 'nullable|string|max:255',
+            'foto' => 'required|array',
+            'foto.*' => 'image|mimes:jpeg,png,jpg|max:4096',
+        ], [
+            'nia.required' => 'Nomor Induk Anggota (NIA) wajib diisi.',
+            'nama.required' => 'Nama lengkap wajib diisi.',
+            'no_hp.required' => 'No handphone wajib diisi.',
+            'status.required' => 'Status wajib dipilih.',
+            'foto.required' => 'Foto anggota belum dipilih.',
+        ]);
+
+        foreach ($request->file('foto', []) as $file) {
+            if (! UploadHelper::isImageMimeValid($file)) {
+                return back()->withErrors(['foto' => 'Salah satu file bukan gambar yang valid.']);
+            }
+        }
+
+        $personel = Personel::create([
+            'nia' => $request->nia,
+            'nama' => $request->nama,
+            'jabatan' => 'Anggota',
+            'instagram' => $request->instagram,
+            'no_handphone' => $request->no_hp,
+            'status' => $request->status,
+            'peran' => 'anggota',
+            'deskripsi' => $request->deskripsi,
+            'prestasi' => $request->prestasi,
+            'masa_bakti' => $request->masa_bakti,
+        ]);
+
+        if ($request->hasFile('foto')) {
+            foreach ($request->file('foto') as $file) {
+                $path = $file->store('personel', 'public');
+                Galeri::create([
+                    'sumber_id' => $personel->id,
+                    'path' => $path,
+                    'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                    'kategori' => 'profil',
+                    'is_watermark' => false,
+                ]);
+            }
+        }
+
+        if (class_exists('App\Models\LogAktivitas')) {
+            LogAktivitas::create([
+                'user_id' => auth()->id(),
+                'aktivitas' => 'Menambahkan anggota baru: '.$request->nama,
+                'waktu' => now(),
+            ]);
+        }
+
+        $role = auth()->user()->peran;
+        $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
+        return redirect()->route($routeRedirect)->with('success', 'Data anggota baru berhasil disimpan.');
+    }
+
+    public function editAnggota(string $id)
+    {
+        $anggota = Personel::with(['galeri' => function ($q) {
+            $q->where('kategori', 'profil');
+        }])->findOrFail($id);
+
+        return view('kelola.profil.edit_anggota', compact('anggota'));
+    }
+
+    public function updateAnggota(Request $request, string $id)
+    {
+        $anggota = Personel::findOrFail($id);
+
+        $request->validate([
+            'nia' => 'required|string|max:255',
+            'nama' => 'required|string|max:255',
+            'instagram' => 'nullable|string|max:255',
+            'no_hp' => 'required|string|max:20',
+            'status' => 'required|in:aktif,nonaktif',
+            'deskripsi' => 'nullable|string',
+            'prestasi' => 'nullable|string',
+            'masa_bakti' => 'nullable|string|max:255',
+            'foto' => 'nullable|array',
+            'foto.*' => 'image|mimes:jpeg,png,jpg|max:4096',
+            'hapus_foto' => 'nullable|array',
+            'hapus_foto.*' => 'exists:galeri,id',
+        ], [
+            'nia.required' => 'Nomor Induk Anggota (NIA) wajib diisi.',
+            'nama.required' => 'Nama lengkap wajib diisi.',
+            'no_hp.required' => 'No handphone wajib diisi.',
+        ]);
+
+        foreach ($request->file('foto', []) as $file) {
+            if (! UploadHelper::isImageMimeValid($file)) {
+                return back()->withErrors(['foto' => 'Salah satu file bukan gambar yang valid.']);
+            }
+        }
+
+        $anggota->update([
+            'nia' => $request->nia,
+            'nama' => $request->nama,
+            'instagram' => $request->instagram,
+            'no_handphone' => $request->no_hp,
+            'status' => $request->status,
+            'deskripsi' => $request->deskripsi,
+            'prestasi' => $request->prestasi,
+            'masa_bakti' => $request->masa_bakti,
+        ]);
+
+        if ($request->filled('hapus_foto')) {
+            foreach ($request->hapus_foto as $fotoId) {
+                $fotoLama = Galeri::where('sumber_id', $anggota->id)
+                    ->where('kategori', 'profil')
+                    ->find($fotoId);
+                if ($fotoLama) {
+                    if (Storage::disk('public')->exists($fotoLama->path)) {
+                        Storage::disk('public')->delete($fotoLama->path);
+                    }
+                    $fotoLama->delete();
+                }
+            }
+        }
+
+        if ($request->hasFile('foto')) {
+            foreach ($request->file('foto') as $file) {
+                $path = $file->store('personel', 'public');
+                Galeri::create([
+                    'sumber_id' => $anggota->id,
+                    'path' => $path,
+                    'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                    'kategori' => 'profil',
+                    'is_watermark' => false,
+                ]);
+            }
+        }
+
+        if (class_exists('App\Models\LogAktivitas')) {
+            LogAktivitas::create([
+                'user_id' => auth()->id(),
+                'aktivitas' => 'Memperbarui data anggota: '.$request->nama,
+                'waktu' => now(),
+            ]);
+        }
+
+        $role = auth()->user()->peran;
+        $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
+        return redirect()->route($routeRedirect)->with('success', 'Data profil anggota berhasil diperbarui.');
+    }
+
+    public function hapusAnggota(string $id)
+    {
+        $anggota = Personel::findOrFail($id);
+        $namaAnggota = $anggota->nama;
+
+        foreach ($anggota->galeri as $foto) {
+            if (Storage::disk('public')->exists($foto->path)) {
+                Storage::disk('public')->delete($foto->path);
+            }
+            $foto->delete();
+        }
+        $anggota->delete();
+
+        if (class_exists('App\Models\LogAktivitas')) {
+            LogAktivitas::create([
+                'user_id' => auth()->id(),
+                'aktivitas' => 'Menghapus data anggota: '.$namaAnggota,
+                'waktu' => now(),
+            ]);
+        }
+
+        $role = auth()->user()->peran;
+        $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
+        return redirect()->route($routeRedirect)->with('success', 'Data anggota berhasil dihapus.');
+    }
 }
