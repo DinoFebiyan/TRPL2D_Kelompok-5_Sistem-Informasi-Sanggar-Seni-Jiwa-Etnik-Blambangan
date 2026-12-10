@@ -1,6 +1,6 @@
 @extends('layouts.umum')
 
-@section('title', 'Katalog Kostum - Sanggar JEB')
+@section('title', 'Katalog Sanggar - Sanggar JEB')
 
 @section('content')
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -156,7 +156,6 @@
         min-width: 0;
     }
 
-    /* Icon search di KIRI */
     .search-box-container .fa-search {
         position: absolute; 
         left: 20px; 
@@ -168,7 +167,6 @@
         z-index: 2;
     }
 
-    /* Tinggi seragam untuk search input & tombol filter */
     .search-input,
     .btn-trigger-filter {
         height: 52px;
@@ -217,7 +215,6 @@
     }
     .btn-trigger-filter:hover { background: #A93226; }
 
-    /* ══ RESPONSIVE SEARCH & FILTER ══ */
     @media (max-width: 768px) {
         .search-filter-wrapper {
             flex-direction: column;
@@ -331,7 +328,6 @@
     .news-page-controls span.active { background: #C0392B; color: #fff; border-color: #C0392B; font-weight: 700; }
     .news-page-controls span.disabled { color: #ccc; cursor: not-allowed; background: #fdfdfd; }
 
-    /* ══ RESPONSIVE TAMBAHAN ══ */
     @media (max-width: 768px) {
         .berita-banner-container { height: 280px; }
         .berita-banner-content h1 { font-size: 2rem !important; }
@@ -382,14 +378,14 @@
 
     <div class="katalog-wrapper">
         <div class="section-header" style="margin-bottom: 15px;">
-            <h2 style="font-family: 'Playfair Display', serif; font-weight: 700; color: #6b1414; font-size:1.8rem; margin-bottom: 5px;">Katalog Kostum</h2>
+            <h2 style="font-family: 'Playfair Display', serif; font-weight: 700; color: #6b1414; font-size:1.8rem; margin-bottom: 5px;">Katalog Sanggar</h2>
         </div>
 
         <form action="{{ route('umum.katalog') }}" method="GET" id="formPublicKatalog">
             <div class="search-filter-wrapper">
                 <div class="search-box-container">
                     <i class="fas fa-search" onclick="submitPublicForm()"></i>
-                    <input type="text" name="search" id="searchPublicKatalog" class="search-input" placeholder="Cari kostum..." value="{{ request('search') }}">
+                    <input type="text" name="search" id="searchPublicKatalog" class="search-input" placeholder="Cari katalog..." value="{{ request('search') }}">
                 </div>
                 <button type="button" class="btn-trigger-filter" onclick="openFilterModal()">
                     <i class="fas fa-filter"></i> Filter Kategori
@@ -399,15 +395,15 @@
             <div id="filterModal" class="custom-modal-overlay">
                 <div class="custom-modal-content">
                     <div class="custom-modal-header">
-                        <h3>Filter Jenis Baju Tari</h3>
-                        <p>Saring koleksi berdasarkan jenis klasifikasi tari</p>
+                        <h3>Filter Kategori Katalog</h3>
+                        <p>Saring koleksi berdasarkan kategori barang katalog</p>
                     </div>
                     <hr class="modal-divider">
                     <div class="custom-modal-body">
                         <div class="filter-group-section">
-                            <label class="section-title">Kategori Kostum</label>
+                            <label class="section-title">Kategori Katalog</label>
                             <div class="checkbox-grid">
-                                @foreach(['Tradisional', 'Kreasi'] as $kat)
+                                @foreach(['Kostum', 'Properti', 'Alat Musik'] as $kat)
                                     <label class="filter-checkbox-card {{ in_array($kat, request('kategori', [])) ? 'selected-box' : '' }}">
                                         <input type="checkbox" name="kategori[]" value="{{ $kat }}" onchange="syncCardVisual(this)" {{ in_array($kat, request('kategori', [])) ? 'checked' : '' }}> 
                                         <span class="checkbox-label">{{ $kat }}</span>
@@ -427,12 +423,15 @@
         <div class="katalog-grid">
             @forelse($katalogs as $item)
                 @php
-                    $fotoAda = false; $fotoPath = ''; 
+                    $fotoAda = false;
+                    $fotoPath = '';
                     if ($item->galeri) {
                         if ($item->galeri instanceof \Illuminate\Support\Collection && $item->galeri->isNotEmpty()) {
-                            $fotoPath = $item->galeri->first()->path; $fotoAda = true;
+                            $fotoPath = $item->galeri->first()->path;
+                            $fotoAda = true;
                         } elseif (!($item->galeri instanceof \Illuminate\Support\Collection) && isset($item->galeri->path)) {
-                            $fotoPath = $item->galeri->path; $fotoAda = true;
+                            $fotoPath = $item->galeri->path;
+                            $fotoAda = true;
                         }
                     }
                 @endphp
@@ -440,7 +439,7 @@
                     <div class="katalog-card">
                         <div class="katalog-foto-wrapper">
                             @if($fotoAda)
-                                <img src="{{ asset('storage/' . $fotoPath) }}" alt="{{ $item->nama_tari }}" 
+                                <img src="{{ asset('storage/' . $fotoPath) }}" alt="{{ $item->nama_katalog }}" 
                                      onerror="this.style.display='none'; document.getElementById('katalog-fallback-{{ $item->id }}').classList.add('active');">
                                 <div id="katalog-fallback-{{ $item->id }}" class="inline-error-fallback">
                                     <span style="font-size: 0.75rem; font-weight: 500;">Gagal Memuat Gambar</span>
@@ -482,14 +481,23 @@
             @endif
             <div class="news-page-controls">
                 @if($katalogs->hasPages())
-                    @if ($katalogs->onFirstPage()) <span class="disabled"><i class="fas fa-chevron-left"></i></span>
-                    @else <a href="{{ $katalogs->previousPageUrl() }}"><i class="fas fa-chevron-left"></i></a> @endif
+                    @if ($katalogs->onFirstPage())
+                        <span class="disabled"><i class="fas fa-chevron-left"></i></span>
+                    @else
+                        <a href="{{ $katalogs->previousPageUrl() }}"><i class="fas fa-chevron-left"></i></a>
+                    @endif
                     @foreach ($katalogs->getUrlRange(1, $katalogs->lastPage()) as $page => $url)
-                        @if ($page == $katalogs->currentPage()) <span class="active">{{ $page }}</span>
-                        @else <a href="{{ $url }}">{{ $page }}</a> @endif
+                        @if ($page == $katalogs->currentPage())
+                            <span class="active">{{ $page }}</span>
+                        @else
+                            <a href="{{ $url }}">{{ $page }}</a>
+                        @endif
                     @endforeach
-                    @if ($katalogs->hasMorePages()) <a href="{{ $katalogs->nextPageUrl() }}"><i class="fas fa-chevron-right"></i></a>
-                    @else <span class="disabled"><i class="fas fa-chevron-right"></i></span> @endif
+                    @if ($katalogs->hasMorePages())
+                        <a href="{{ $katalogs->nextPageUrl() }}"><i class="fas fa-chevron-right"></i></a>
+                    @else
+                        <span class="disabled"><i class="fas fa-chevron-right"></i></span>
+                    @endif
                 @endif
             </div>
         </div>
