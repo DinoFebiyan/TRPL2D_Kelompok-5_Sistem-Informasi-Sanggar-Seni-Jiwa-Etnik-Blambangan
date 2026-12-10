@@ -287,9 +287,9 @@
                         <td>{{ $item->no_handphone }}</td>
                         <td><span class="{{ $item->status == 'aktif' ? 'badge-aktif' : 'badge-nonaktif' }}">{{ ucfirst($item->status) }}</span></td>
                         <td>
-                            <a href="{{ route('admin.edit-pelatih', $item->id) }}" class="btn-aksi-edit">Edit</a>
+                            <a href="{{ route('superadmin.edit-pelatih', $item->id) }}" class="btn-aksi-edit">Edit</a>
                             <button class="btn-aksi-hapus" onclick="showPopupHapus('delete-pelatih-{{ $item->id }}')">Hapus</button>
-                            <form id="delete-pelatih-{{ $item->id }}" action="{{ route('admin.hapus-pelatih', $item->id) }}" method="POST" style="display:none;">
+                            <form id="delete-pelatih-{{ $item->id }}" action="{{ route('superadmin.hapus-pelatih', $item->id) }}" method="POST" style="display:none;">
                                 @csrf @method('DELETE')
                             </form>
                         </td>
@@ -307,7 +307,7 @@
     <div class="prof-table-card">
         <div class="prof-table-header">
             <h3 style="margin: 0;">Daftar Anggota</h3>
-            <a href="{{ route('admin.tambah-anggota') }}" class="btn-tambah-personel">
+            <a href="{{ route('superadmin.tambah-anggota') }}" class="btn-tambah-personel">
                 <i class="fas fa-plus"></i> <span>Tambah Anggota</span>
             </a>
         </div>
@@ -347,9 +347,9 @@
                         </td>
                         <td>
                             <!-- Tombol Aksi (Edit / Hapus) tetap seperti sebelumnya -->
-                            <a href="{{ route('admin.edit-anggota', $item->id) }}" class="btn-aksi-edit">Edit</a>
+                            <a href="{{ route('superadmin.edit-anggota', $item->id) }}" class="btn-aksi-edit">Edit</a>
                             <button class="btn-aksi-hapus" onclick="showPopupHapus('delete-anggota-{{ $item->id }}')">Hapus</button>
-                            <form id="delete-anggota-{{ $item->id }}" action="{{ route('admin.hapus-anggota', $item->id) }}" method="POST" style="display:none;">
+                            <form id="delete-anggota-{{ $item->id }}" action="{{ route('superadmin.hapus-anggota', $item->id) }}" method="POST" style="display:none;">
                                 @csrf @method('DELETE')
                             </form>
                         </td>

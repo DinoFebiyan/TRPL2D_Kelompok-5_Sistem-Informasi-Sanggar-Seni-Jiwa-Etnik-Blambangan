@@ -340,7 +340,11 @@
                         <td>{{ $item->jabatan }}</td>
                         <td>{{ $item->masa_bakti ?? '-' }}</td> <!-- 👈 Menampilkan Masa Bakti / Periode -->
                         <td>{{ $item->no_handphone }}</td>
-                        <td><span class="{{ $item->status == 'aktif' ? 'badge-aktif' : 'badge-nonaktif' }}">{{ ucfirst($item->status) }}</span></td>
+                        <td>
+                            <span class="badge {{ $item->status == 'aktif' ? 'bg-success' : 'bg-secondary' }}">
+                                {{ ucfirst($item->status) }}
+                            </span>
+                        </td>
                         <td>
                             <!-- Tombol Aksi (Edit / Hapus) tetap seperti sebelumnya -->
                             <a href="{{ route('admin.edit-anggota', $item->id) }}" class="btn-aksi-edit">Edit</a>

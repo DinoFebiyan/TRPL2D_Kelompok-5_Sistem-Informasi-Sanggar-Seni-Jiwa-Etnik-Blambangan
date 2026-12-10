@@ -391,10 +391,10 @@
                     <div class="custom-file-wrapper {{ $errors->has('foto') ? 'is-invalid' : '' }}">
                         <label for="foto" class="btn-pilih-file">Pilih File</label>
                         <span class="file-name-display" id="fileNameDisplay">Kosongkan jika tidak ingin menambah gambar...</span>
-                        <input type="file" id="foto" name="foto[]" accept="image/jpeg,image/png,image/jpg"
+                        <input type="file" id="foto" name="foto[]" accept="image/jpeg,image/png,image/jpg,image/webp,image/heic,image/heif,.heic,.heif"
                             style="display:none" onchange="updateFileNameAndPreview(this)" multiple>
                     </div>
-                    <div class="form-helper">Format: JPG, PNG. Maks 2MB per file.</div>
+                    <div class="form-helper">Format: JPG, PNG, WEBP, HEIC (foto iPhone/Mac otomatis dikonversi &amp; dikompres). Maks 2MB per file.</div>
                     <div id="imagePreviewContainer" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;"></div>
                 </div>
 
@@ -440,6 +440,7 @@
     @include('popup.batal')
     @include('popup.simpan')
 
+    <script src="{{ asset('js/image-normalizer.js') }}"></script>
     <script>
         // FUNGSI BARU: Memasukkan ID foto ke input hidden dan menyembunyikannya dari UI
         function tandaiHapusFoto(idFoto) {
@@ -464,45 +465,55 @@
         // Penanganan Akumulasi Gambar Baru
         let kumpulanFileBerita = [];
 
-        function updateFileNameAndPreview(input) {
+        async function updateFileNameAndPreview(input) {
             const display = document.getElementById('fileNameDisplay');
             const container = document.getElementById('imagePreviewContainer');
 
-            if (input.files && input.files.length > 0) {
-                for (let i = 0; i < input.files.length; i++) {
-                    kumpulanFileBerita.push(input.files[i]);
-                }
-
-                container.innerHTML = '';
-                const dataTransferObat = new DataTransfer();
-
-                kumpulanFileBerita.forEach((file) => {
-                    dataTransferObat.items.add(file);
-
-                    const reader = new FileReader();
-                    reader.onload = function (e) {
-                        const wrapper = document.createElement('div');
-                        wrapper.style.position = 'relative';
-                        wrapper.style.display = 'inline-block';
-
-                        const img = document.createElement('img');
-                        img.src = e.target.result;
-                        img.style.width = '100px';
-                        img.style.height = '100px';
-                        img.style.objectFit = 'cover';
-                        img.style.borderRadius = '6px';
-                        img.style.border = '1px dashed #A87C7C';
-
-                        wrapper.appendChild(img);
-                        container.appendChild(wrapper);
-                    };
-                    reader.readAsDataURL(file);
-                });
-
-                input.files = dataTransferObat.files;
-                display.textContent = kumpulanFileBerita.length + " file baru dipilih (terakumulasi)";
-                display.style.color = "#333";
+            if (!input.files || input.files.length === 0) {
+                return;
             }
+
+            display.textContent = 'Memproses gambar...';
+            display.style.color = '#A87C7C';
+            input.disabled = true;
+            window._uploadProcessing = true;
+
+            const normalized = await window.normalizeImageFiles(input.files, {
+                maxDimension: 1600,
+                maxBytes: 1900000
+            });
+            normalized.forEach((file) => kumpulanFileBerita.push(file));
+
+            const dataTransferObat = new DataTransfer();
+            kumpulanFileBerita.forEach((file) => dataTransferObat.items.add(file));
+            input.files = dataTransferObat.files;
+            input.disabled = false;
+            window._uploadProcessing = false;
+
+            container.innerHTML = '';
+            kumpulanFileBerita.forEach((file) => {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const wrapper = document.createElement('div');
+                    wrapper.style.position = 'relative';
+                    wrapper.style.display = 'inline-block';
+
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.style.width = '100px';
+                    img.style.height = '100px';
+                    img.style.objectFit = 'cover';
+                    img.style.borderRadius = '6px';
+                    img.style.border = '1px dashed #A87C7C';
+
+                    wrapper.appendChild(img);
+                    container.appendChild(wrapper);
+                };
+                reader.readAsDataURL(file);
+            });
+
+            display.textContent = kumpulanFileBerita.length + " file baru dipilih (terakumulasi)";
+            display.style.color = "#333";
         }
     </script>
 
@@ -618,9 +629,9 @@ function validateFormEditBerita() {
     if (fotoInput.files.length > 0) {
         for (let i = 0; i < fotoInput.files.length; i++) {
             const file = fotoInput.files[i];
-            const allowed = ['image/jpeg', 'image/jpg', 'image/png'];
+            const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
             if (!allowed.includes(file.type)) {
-                errors.push('Format foto harus JPG atau PNG');
+                errors.push('Format foto harus JPG, PNG, atau WEBP');
                 break;
             }
             if (file.size > 2 * 1024 * 1024) {
@@ -661,6 +672,11 @@ function validateFormEditBerita() {
 }
 
 function handleSimpanEditBerita(formId) {
+    if (window._uploadProcessing) {
+        showPopupValidasi(['Mohon tunggu, foto sedang diproses...']);
+        return;
+    }
+
     const errors = validateFormEditBerita();
 
     if (errors.length > 0) {

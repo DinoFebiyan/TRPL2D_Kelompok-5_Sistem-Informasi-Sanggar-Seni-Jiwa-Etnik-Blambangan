@@ -393,10 +393,10 @@
                     <div class="custom-file-wrapper">
                         <label for="foto" class="btn-pilih-file">Pilih File</label>
                         <span class="file-name-display" id="fileNameDisplay">Masukkan header berita...</span>
-                        <input type="file" id="foto" name="foto[]" accept="image/jpeg,image/png,image/jpg"
+                        <input type="file" id="foto" name="foto[]" accept="image/jpeg,image/png,image/jpg,image/webp,image/heic,image/heif,.heic,.heif"
                             style="display:none" onchange="updateFileNameAndPreview(this)" multiple>
                     </div>
-                    <div class="form-helper">Format: JPG, PNG. Maks 2MB per file.</div>
+                    <div class="form-helper">Format: JPG, PNG, WEBP, HEIC (foto iPhone/Mac otomatis dikonversi &amp; dikompres). Maks 2MB per file.</div>
                     <div id="imagePreviewContainer" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;">
                     </div>
                 </div>
@@ -461,50 +461,61 @@
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('js/image-normalizer.js') }}"></script>
     <script>
         document.body.classList.add('page-form');
 
         let kumpulanFileBerita = [];
 
-        function updateFileNameAndPreview(input) {
+        async function updateFileNameAndPreview(input) {
             const display = document.getElementById('fileNameDisplay');
             const container = document.getElementById('imagePreviewContainer');
 
-            if (input.files && input.files.length > 0) {
-                for (let i = 0; i < input.files.length; i++) {
-                    kumpulanFileBerita.push(input.files[i]);
-                }
-
-                container.innerHTML = '';
-                const dataTransferObat = new DataTransfer();
-
-                kumpulanFileBerita.forEach((file) => {
-                    dataTransferObat.items.add(file);
-
-                    const reader = new FileReader();
-                    reader.onload = function (e) {
-                        const wrapper = document.createElement('div');
-                        wrapper.style.position = 'relative';
-                        wrapper.style.display = 'inline-block';
-
-                        const img = document.createElement('img');
-                        img.src = e.target.result;
-                        img.style.maxWidth = '100px';
-                        img.style.maxHeight = '100px';
-                        img.style.objectFit = 'cover';
-                        img.style.borderRadius = '6px';
-                        img.style.border = '1px dashed #A87C7C';
-
-                        wrapper.appendChild(img);
-                        container.appendChild(wrapper);
-                    };
-                    reader.readAsDataURL(file);
-                });
-
-                input.files = dataTransferObat.files;
-                display.textContent = kumpulanFileBerita.length + " file dipilih (terakumulasi)";
-                display.style.color = "#333";
+            if (!input.files || input.files.length === 0) {
+                return;
             }
+
+            display.textContent = 'Memproses gambar...';
+            display.style.color = '#A87C7C';
+            input.disabled = true;
+            window._uploadProcessing = true;
+
+            const normalized = await window.normalizeImageFiles(input.files, {
+                maxDimension: 1600,
+                maxBytes: 1900000
+            });
+            normalized.forEach((file) => kumpulanFileBerita.push(file));
+
+            const dataTransferObat = new DataTransfer();
+            kumpulanFileBerita.forEach((file) => dataTransferObat.items.add(file));
+            input.files = dataTransferObat.files;
+            input.disabled = false;
+            window._uploadProcessing = false;
+
+            container.innerHTML = '';
+            kumpulanFileBerita.forEach((file) => {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const wrapper = document.createElement('div');
+                    wrapper.style.position = 'relative';
+                    wrapper.style.display = 'inline-block';
+
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.style.maxWidth = '100px';
+                    img.style.maxHeight = '100px';
+                    img.style.objectFit = 'cover';
+                    img.style.borderRadius = '6px';
+                    img.style.border = '1px dashed #A87C7C';
+
+                    wrapper.appendChild(img);
+                    container.appendChild(wrapper);
+                };
+                reader.readAsDataURL(file);
+            });
+
+            display.textContent = kumpulanFileBerita.length + " file dipilih (terakumulasi)";
+            display.style.color = "#333";
         }
     </script>
 
@@ -742,6 +753,11 @@
         }
 
         function handleSimpanBerita(formId) {
+            if (window._uploadProcessing) {
+                showPopupValidasi(['Mohon tunggu, foto sedang diproses...']);
+                return;
+            }
+
             const errors = validateFormBerita();
 
             if (errors.length > 0) {
