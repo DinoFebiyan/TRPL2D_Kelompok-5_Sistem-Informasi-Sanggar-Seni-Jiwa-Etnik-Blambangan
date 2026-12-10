@@ -896,12 +896,12 @@
       <div class="section-header">
         <span class="badge-pill">TENTANG KAMI</span>
         <h2 class="section-title">Profile Sanggar</h2>
-        <p class="section-subtitle">Mengenal lebih dekat Sanggar Tari Jiwa Etnik Blambangan</p>
+        <p class="section-subtitle">Mengenal lebih dekat Sanggar Seni Jiwa Etnik Blambangan</p>
       </div>
       <div class="profile-grid">
         <div class="profile-text">
           <h3>Jiwa Etnik Blambangan</h3>
-          <p>{{ $profil->deskripsi ?? 'Sanggar Tari Jiwa Etnik Blambangan (JEB) adalah pusat seni tari tradisional yang berdedikasi untuk melestarikan kekayaan budaya Banyuwangi.'}}</p>
+          <p>{{ $profil->deskripsi ?? 'Sanggar Seni Jiwa Etnik Blambangan (JEB) adalah pusat seni tari tradisional yang berdedikasi untuk melestarikan kekayaan budaya Banyuwangi.'}}</p>
           <p>{{ $profil->sejarah ?? 'Kami membina generasi muda untuk mencintai dan menguasai seni tari tradisional, mulai dari tari Gandrung, hingga tari kreasi baru berbasis budaya lokal Blambangan.' }}</p>
         </div>
         <div class="profile-card">

@@ -6,7 +6,9 @@
 @section('content')
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 <style>
-    
+    /* ==========================================
+       1. GEMBOK UTAMA (ANTI-BLOWOUT HORIZONTAL)
+       ========================================== */
     html, body {
         max-width: 100vw;
         overflow-x: hidden;
@@ -27,8 +29,9 @@
         color: #333;
     }
     
-   
-      
+    /* ==========================================
+       2. RESPONSIF STATS GRID
+       ========================================== */
     .event-stats-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
@@ -103,7 +106,9 @@
         background: #d4aeae;
     }
 
-    
+    /* ==========================================
+       3. SEARCH & FILTER ROW (DIPAKSA 1 BARIS)
+       ========================================== */
     .event-search-row {
         display: flex;
         flex-direction: row !important;
@@ -156,7 +161,9 @@
         white-space: nowrap;
     }
 
-    
+    /* ==========================================
+       4. TABEL RESPONSIF (ANTI BOCOR)
+       ========================================== */
     .event-table-card {
         background: #fff;
         border-radius: 12px;
@@ -181,13 +188,13 @@
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         margin-bottom: 10px;
-        padding-bottom: 15px;
+        padding-bottom: 15px; /* Ruang lega agar scrollbar tidak numpuk */
     }
     
     .event-table {
         width: 100%;
         border-collapse: collapse;
-        min-width: 1100px;
+        min-width: 1100px; /* Event butuh space besar untuk 8 kolom */
     }
     .event-table thead {
         background-color: #F5EBEB; 
@@ -278,12 +285,14 @@
     .btn-edit-event { background: #eff6ff; color: #3b82f6; }
     .btn-hapus-event { background: #fef2f2; color: #ef4444; }
     
-    
+    /* ==========================================
+       5. PAGINATION (LEBIH LEGA)
+       ========================================== */
     .event-pagination {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-top: 35px;
+        margin-top: 35px; /* Jarak aman dari scrollbar tabel */
         padding: 10px 5px 0 5px;
         flex-wrap: wrap;
         gap: 15px;
@@ -371,7 +380,9 @@
     .btn-modal-terapkan { background: #EF4444; color: white; }
     .btn-modal-terapkan:hover { background: #DC2626; }
 
-   
+    /* ==========================================
+       6. MEDIA QUERIES UNTUK HP (MOBILE)
+       ========================================== */
     @media (max-width: 640px) {
         /* GRID STATISTIK 2x2 */
         .event-stats-grid {
@@ -453,11 +464,11 @@
             font-size: 0.9rem !important;
         }
         
-       
+        /* TOMBOL FILTER DIKUNCI JADI KOTAK PRESISI DI HP */
         .event-btn-filter {
-            flex: 0 0 42px !important; 
-            height: 42px !important;
-            padding: 0 !important; 
+            flex: 0 0 42px !important; /* Lebar mutlak 42px */
+            height: 42px !important; /* Tinggi mutlak 42px */
+            padding: 0 !important; /* Hapus padding agar tidak gepeng */
             font-size: 1rem !important;
             justify-content: center !important;
         }
@@ -505,7 +516,7 @@
                 <h2>{{ $terlambat ?? 0 }}</h2>
             </div>
         </div>
-        <a href="{{ route('admin.tambah-event') }}" class="event-btn-tambah">
+        <a href="{{ route('superadmin.tambah-event') }}" class="event-btn-tambah">
             <div class="event-icon-box event-icon-dark-red">
                 <i class="fas fa-plus"></i>
             </div>
@@ -514,7 +525,7 @@
     </div>
 
     {{-- INTEGRATED FORM GET --}}
-    <form action="{{ route('admin.kelola-event') }}" method="GET" id="formFilterEvent">
+    <form action="{{ route('superadmin.kelola-event') }}" method="GET" id="formFilterEvent">
         <div class="event-search-row">
             <div class="event-search-box">
                 <input type="text" name="search" id="searchEvent" placeholder="Cari event..." value="{{ request('search') }}">
@@ -604,7 +615,6 @@
                         <td>{{ \Illuminate\Support\Str::limit($event->lokasi, 25) }}</td>
                         <td>{{ $event->kategori }}</td>
                         <td>
-                        <td>
                             @php
                                 // 1. Ambil format Y-m-d saja jika kolom tanggal berupa Datetime / Timestamp
                                 $tanggalHanya = \Carbon\Carbon::parse($event->tanggal)->format('Y-m-d');
@@ -628,9 +638,9 @@
                             @endif
                         </td>
                         <td class="event-actions">
-                            <a href="{{ route('admin.edit-event', $event->id) }}" class="btn-edit-event">Edit</a>
+                            <a href="{{ route('superadmin.edit-event', $event->id) }}" class="btn-edit-event">Edit</a>
                             <button class="btn-hapus-event" onclick="showPopupHapus('delete-form-{{ $event->id }}')">Hapus</button>
-                            <form id="delete-form-{{ $event->id }}" action="{{ route('admin.hapus-event', $event->id) }}" method="POST" style="display:none;">
+                            <form id="delete-form-{{ $event->id }}" action="{{ route('superadmin.hapus-event', $event->id) }}" method="POST" style="display:none;">
                                 @csrf @method('DELETE')
                             </form>
                         </td>
@@ -669,7 +679,7 @@
 </div>
 
 <script>
-    
+    // ⚠️ confirmDelete() DIHAPUS — diganti popup custom showPopupHapus()
     
     function openFilterModal() {
         document.getElementById('filterModal').style.display = 'flex';
@@ -706,7 +716,7 @@
         }
     });
 
-    
+    // AUTOMATIC SLIDESHOW MULTI-FOTO EVENT (5 DETIK)
     document.addEventListener("DOMContentLoaded", function() {
         const containers = document.querySelectorAll('.slideshow-container');
         containers.forEach(container => {
