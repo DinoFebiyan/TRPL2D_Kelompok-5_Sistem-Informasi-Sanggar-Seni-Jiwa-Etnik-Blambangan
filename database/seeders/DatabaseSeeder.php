@@ -101,8 +101,8 @@ class DatabaseSeeder extends Seeder
             $pathLogo = $this->copyDemoImage('img/images-landing-page/galeri/logo-jeb.jpg', 'galeri/logo-jeb.jpg');
             $pathPembina = $this->copyDemoImage('img/images-landing-page/galeri/foto_pembina.jpg', 'galeri/foto_pembina.jpg');
 
-            $galeri1 = Galeri::create(['sumber_id' => 0, 'path' => $pathLogo, 'nama_file' => uniqid().'_logo-jeb.jpg', 'kategori' => 'profil', 'is_watermark' => false]);
-            $galeri2 = Galeri::create(['sumber_id' => 0, 'path' => $pathPembina, 'nama_file' => uniqid().'_foto_pembina.jpg', 'kategori' => 'profil', 'is_watermark' => false]);
+            $galeri1 = Galeri::create(['sumber_id' => 0, 'path' => $pathLogo, 'nama_file' => uniqid().'_logo-jeb.jpg', 'kategori' => 'logo', 'is_watermark' => false]);
+            $galeri2 = Galeri::create(['sumber_id' => 0, 'path' => $pathPembina, 'nama_file' => uniqid().'_foto_pembina.jpg', 'kategori' => 'pembina', 'is_watermark' => false]);
 
             $profil = ProfilSanggar::create([
                 'deskripsi' => 'Sanggar Tari Jiwa Etnik Blambangan (JEB)...',

@@ -79,6 +79,17 @@
     .slideshow-prev { left: 10px; }
     .slideshow-next { right: 10px; }
 
+    @media (max-width: 768px) {
+        .header-slideshow-container .slideshow-nav-btn {
+            top: auto;
+            bottom: 12px;
+            transform: none;
+            width: 34px;
+            height: 34px;
+            font-size: 1.2rem;
+        }
+    }
+
     /* Cegah browser HP membesarkan sebagian teks (text autosizing) */
     html {
         -webkit-text-size-adjust: 100%;
@@ -815,7 +826,9 @@
             const images = container.querySelectorAll('img');
             if (images.length <= 1) return;
 
-            container.style.position = 'relative';
+            if (getComputedStyle(container).position === 'static') {
+                container.style.position = 'relative';
+            }
 
             const prevBtn = document.createElement('button');
             prevBtn.innerHTML = '‹';

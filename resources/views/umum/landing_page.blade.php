@@ -872,7 +872,7 @@
 
         {{-- ✅ Teks — otomatis pindah posisi sesuai breakpoint --}}
         <div class="hero-text">
-          <h1>Sanggar Tari <span class="script">Jiwa Etnik Blambangan</span></h1>
+          <h1>Sanggar Seni <span class="script">Jiwa Etnik Blambangan</span></h1>
           <p>Pusat pelestarian seni dan budaya tari tradisional Banyuwangi. Menggerakkan jiwa, merayakan budaya, melestarikan warisan Nusantara.</p>
           <a href="{{ route('umum.galeri') }}" class="btn-gray-pill">Lihat Galeri</a>
         </div>
