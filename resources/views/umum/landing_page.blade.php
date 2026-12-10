@@ -1038,7 +1038,7 @@
               <p>{{ Str::limit(strip_tags($beritaUtama->isi_berita), 150) }}</p>
             </div>
             <div class="meta">
-              <span>Berita • {{ \Carbon\Carbon::parse($beritaUtama->tgl_terbit)->translatedFormat('d M Y') }} • {{ $beritaUtama->user->name ?? 'Admin' }}</span>
+             <span>Berita • {{ $beritaUtama->created_at ? $beritaUtama->created_at->translatedFormat('d M Y') : '-' }} • {{ $beritaUtama->user->name ?? 'Admin' }}</span>
               <a href="{{ route('umum.berita-detail', $beritaUtama->id) }}" class="btn-red-pill">Baca Selengkapnya</a>
             </div>
           </div>
@@ -1067,7 +1067,7 @@
                 <div class="berita-item-content">
                   <span class="tag">Berita</span>
                   <h5>{{ Str::limit($item->judul, 60) }}</h5>
-                  <span>{{ \Carbon\Carbon::parse($item->tgl_terbit)->translatedFormat('d M Y') }} - {{ $item->user->name ?? 'Admin' }}</span>
+                 <span>{{ $item->created_at ? $item->created_at->translatedFormat('d M Y') : '-' }} - {{ $item->user->name ?? 'Admin' }}</span>
                 </div>
               </div>
             </a>
