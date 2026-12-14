@@ -9,6 +9,7 @@ use App\Models\Galeri;
 use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
@@ -35,8 +36,10 @@ class EventController extends Controller
         // Tempatkan watermark di tengah
         $image->place($watermark, 'center');
 
-        // Pastikan direktori event/watermark sudah dibuat secara manual atau via script
-        // agar proses save() dari Intervention tidak gagal (Permission/Not Found).
+        // BUG-03: Intervention throws NotWritableException when the parent
+        // directory is missing. Storage::fake() in tests only creates the root,
+        // so create `event/` explicitly (BeritaController does the same).
+        Storage::disk('public')->makeDirectory('event');
         $image->save(Storage::disk('public')->path('event/' . $filename));  
 
         return 'event/' . $filename;
@@ -144,36 +147,42 @@ class EventController extends Controller
             }
         }
 
-        $event = Event::create([
-            'nama' => $request->nama,
-            'deskripsi' => $request->deskripsi ?? '-',
-            'tanggal' => $request->tanggal,
-            'jam' => $request->jam,
-            'lokasi' => $request->lokasi,
-            'kategori' => $request->kategori,
-            'status' => $request->status,
-            'user_id' => Auth::id(),
-        ]);
+        // BUG-03: keep the event row, its poster entries and the audit log
+        // atomic. If watermark processing fails, none of them are persisted.
+        $event = DB::transaction(function () use ($request) {
+            $event = Event::create([
+                'nama' => $request->nama,
+                'deskripsi' => $request->deskripsi ?? '-',
+                'tanggal' => $request->tanggal,
+                'jam' => $request->jam,
+                'lokasi' => $request->lokasi,
+                'kategori' => $request->kategori,
+                'status' => $request->status,
+                'user_id' => Auth::id(),
+            ]);
 
-        if ($request->hasFile('foto')) {
-            foreach ($request->file('foto') as $file) {
-                $path = $this->simpanDenganWatermark($file);
+            if ($request->hasFile('foto')) {
+                foreach ($request->file('foto') as $file) {
+                    $path = $this->simpanDenganWatermark($file);
 
-                Galeri::create([
-                    'sumber_id' => $event->id,
-                    'path' => $path,
-                    'nama_file' => uniqid() . '_' . $file->getClientOriginalName(),
-                    'kategori' => 'event',
-                    'is_watermark' => true,
-                ]);
+                    Galeri::create([
+                        'sumber_id' => $event->id,
+                        'path' => $path,
+                        'nama_file' => uniqid() . '_' . $file->getClientOriginalName(),
+                        'kategori' => 'event',
+                        'is_watermark' => true,
+                    ]);
+                }
             }
-        }
 
-        LogAktivitas::create([
-            'user_id' => Auth::id(),
-            'aktivitas' => 'Menambahkan event baru: ' . $request->nama,
-            'waktu' => now(),
-        ]);
+            LogAktivitas::create([
+                'user_id' => Auth::id(),
+                'aktivitas' => 'Menambahkan event baru: ' . $request->nama,
+                'waktu' => now(),
+            ]);
+
+            return $event;
+        });
 
         $role = auth()->user()->peran;
 
@@ -234,58 +243,61 @@ class EventController extends Controller
             }
         }
 
-        $event->update([
-            'nama' => $request->nama,
-            'deskripsi' => $request->deskripsi ?? $event->deskripsi,
-            'tanggal' => $request->tanggal,
-            'jam' => $request->jam,
-            'lokasi' => $request->lokasi,
-            'kategori' => $request->kategori,
-            'status' => $request->status,
-        ]);
+        // BUG-03: make the update, poster changes and log entry atomic.
+        DB::transaction(function () use ($request, $event) {
+            $event->update([
+                'nama' => $request->nama,
+                'deskripsi' => $request->deskripsi ?? $event->deskripsi,
+                'tanggal' => $request->tanggal,
+                'jam' => $request->jam,
+                'lokasi' => $request->lokasi,
+                'kategori' => $request->kategori,
+                'status' => $request->status,
+            ]);
 
-        if ($request->filled('hapus_foto')) {
-            foreach ($request->hapus_foto as $fotoId) {
-                $fotoLama = Galeri::where('sumber_id', $event->id)
-                    ->where('kategori', 'event')
-                    ->find($fotoId);
+            if ($request->filled('hapus_foto')) {
+                foreach ($request->hapus_foto as $fotoId) {
+                    $fotoLama = Galeri::where('sumber_id', $event->id)
+                        ->where('kategori', 'event')
+                        ->find($fotoId);
 
-                if ($fotoLama) {
-                    if (Storage::disk('public')->exists($fotoLama->path)) {
-                        Storage::disk('public')->delete($fotoLama->path);
-                    }
+                    if ($fotoLama) {
+                        if (Storage::disk('public')->exists($fotoLama->path)) {
+                            Storage::disk('public')->delete($fotoLama->path);
+                        }
                     
-                    // Opsional: Hapus juga file aslinya jika ingin menghemat ruang server
-                    // $pathAsli = str_replace('watermark', 'asli', $fotoLama->path);
-                    // if (Storage::disk('public')->exists($pathAsli)) {
-                    //     Storage::disk('public')->delete($pathAsli);
-                    // }
+                        // Opsional: Hapus juga file aslinya jika ingin menghemat ruang server
+                        // $pathAsli = str_replace('watermark', 'asli', $fotoLama->path);
+                        // if (Storage::disk('public')->exists($pathAsli)) {
+                        //     Storage::disk('public')->delete($pathAsli);
+                        // }
 
-                    $fotoLama->delete();
+                        $fotoLama->delete();
+                    }
                 }
             }
-        }
 
-        if ($request->hasFile('foto')) {
-            foreach ($request->file('foto') as $file) {
-                // Menggunakan fungsi pembuat watermark
-                $path = $this->simpanDenganWatermark($file);
+            if ($request->hasFile('foto')) {
+                foreach ($request->file('foto') as $file) {
+                    // Menggunakan fungsi pembuat watermark
+                    $path = $this->simpanDenganWatermark($file);
 
-                Galeri::create([
-                    'sumber_id' => $event->id,
-                    'path' => $path,
-                    'nama_file' => uniqid() . '_' . $file->getClientOriginalName(),
-                    'kategori' => 'event',
-                    'is_watermark' => true,
-                ]);
+                    Galeri::create([
+                        'sumber_id' => $event->id,
+                        'path' => $path,
+                        'nama_file' => uniqid() . '_' . $file->getClientOriginalName(),
+                        'kategori' => 'event',
+                        'is_watermark' => true,
+                    ]);
+                }
             }
-        }
 
-        LogAktivitas::create([
-            'user_id' => Auth::id(),
-            'aktivitas' => 'Memperbarui data event: ' . $event->nama,
-            'waktu' => now(),
-        ]);
+            LogAktivitas::create([
+                'user_id' => Auth::id(),
+                'aktivitas' => 'Memperbarui data event: ' . $event->nama,
+                'waktu' => now(),
+            ]);
+        });
 
         $role = auth()->user()->peran;
 

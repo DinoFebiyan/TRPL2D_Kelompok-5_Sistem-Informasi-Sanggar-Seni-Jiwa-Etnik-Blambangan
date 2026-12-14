@@ -62,6 +62,12 @@ class TC_BRT_002_ValidasiFormBeritaTest extends BeritaTestCase
 
         $this->assertArrayNotHasKey('judul', $errors);
         $this->assertDatabaseHas('berita', ['judul' => $judul]);
+
+        // BUG-02 regression: the composed log is 25 + 255 = 280 characters.
+        // It must be stored intact even under MySQL strict mode.
+        $this->assertDatabaseHas('log_aktivitas', [
+            'aktivitas' => 'Menambahkan berita baru: '.$judul,
+        ]);
     }
 
     #[Group('selisih-spesifikasi')]
