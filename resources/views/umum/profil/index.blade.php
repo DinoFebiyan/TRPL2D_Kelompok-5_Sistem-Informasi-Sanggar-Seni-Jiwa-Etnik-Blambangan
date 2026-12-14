@@ -24,7 +24,7 @@
     }
 
     .banner-slideshow-wrapper {
-        position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
     }
 
     .banner-slideshow-wrapper img, 
@@ -132,7 +132,7 @@
 
     /* ══ HERO BANNER ══ */
     .berita-banner-container { width: 100%; height: 380px; position: relative; overflow: hidden; background: #333; }
-    .banner-slideshow-wrapper { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+    .banner-slideshow-wrapper { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
     .banner-slideshow-wrapper img, .banner-slideshow-wrapper .banner-error-fallback {
         width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 0.8s ease-in-out;
     }

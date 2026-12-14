@@ -161,6 +161,7 @@ class ProfilController extends Controller
                     $galeriLogoLama->update([
                         'path' => $pathLogo,
                         'nama_file' => $fileLogo->getClientOriginalName(),
+                        'kategori' => 'logo',
                     ]);
                 }
             } else {
@@ -188,6 +189,7 @@ class ProfilController extends Controller
                     $galeriPembinaLama->update([
                         'path' => $pathPembina,
                         'nama_file' => $filePembina->getClientOriginalName(),
+                        'kategori' => 'pembina',
                     ]);
                 }
             } else {

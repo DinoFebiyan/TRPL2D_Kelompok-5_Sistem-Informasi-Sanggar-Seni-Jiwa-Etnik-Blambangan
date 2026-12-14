@@ -391,11 +391,20 @@
                     <div class="custom-file-wrapper {{ $errors->has('foto') ? 'is-invalid' : '' }}">
                         <label for="foto" class="btn-pilih-file">Pilih File</label>
                         <span class="file-name-display" id="fileNameDisplay">Kosongkan jika tidak ingin menambah gambar...</span>
-                        <input type="file" id="foto" name="foto[]" accept="image/jpeg,image/png,image/jpg"
+                        <input type="file" id="foto" name="foto[]" accept="image/jpeg,image/png,image/jpg,image/webp,image/heic,image/heif,.heic,.heif"
                             style="display:none" onchange="updateFileNameAndPreview(this)" multiple>
                     </div>
-                    <div class="form-helper">Format: JPG, PNG. Maks 2MB per file.</div>
+                    <div class="form-helper">Format: JPG, PNG, WEBP, HEIC (foto iPhone/Mac otomatis dikonversi &amp; dikompres). Maks 2MB per file.</div>
                     <div id="imagePreviewContainer" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;"></div>
+                    <div id="uploadStatusBox" style="display:none; margin-top:12px; padding:12px 14px; border:1px solid #EAD7D7; border-radius:10px; background:#FFF9F9;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+                            <span id="uploadStatusText" style="font-size:0.82rem; color:#5b3b3b; font-weight:600;">Memproses...</span>
+                            <button type="button" id="uploadCancelBtn" style="display:none; background:#E53935; color:#fff; border:none; border-radius:6px; padding:5px 12px; font-size:0.78rem; font-weight:700; cursor:pointer;">Batalkan</button>
+                        </div>
+                        <div style="height:8px; background:#F3E1E1; border-radius:999px; overflow:hidden;">
+                            <div id="uploadProgressBar" style="height:100%; width:0%; background:linear-gradient(90deg,#C0392B,#E67E22); transition:width .2s ease;"></div>
+                        </div>
+                    </div>
                 </div>
 
                 {{-- Judul Berita --}}
@@ -440,6 +449,231 @@
     @include('popup.batal')
     @include('popup.simpan')
 
+    @verbatim
+    <script>
+(function () {
+    var heic2anyPromise = null;
+    var DEFAULT_THRESHOLD = 2 * 1024 * 1024;
+
+    function loadHeic2Any() {
+        if (window.heic2any) {
+            return Promise.resolve(window.heic2any);
+        }
+        if (!heic2anyPromise) {
+            heic2anyPromise = new Promise(function (resolve, reject) {
+                var script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+                script.onload = function () { resolve(window.heic2any); };
+                script.onerror = function () { reject(new Error('Gagal memuat konverter HEIC')); };
+                document.head.appendChild(script);
+            });
+        }
+        return heic2anyPromise;
+    }
+
+    function isHeic(file) {
+        var type = (file.type || '').toLowerCase();
+        var name = (file.name || '').toLowerCase();
+        return type === 'image/heic' || type === 'image/heif'
+            || name.slice(-5) === '.heic' || name.slice(-5) === '.heif';
+    }
+
+    function makeAbortError() {
+        var err = new Error('Dibatalkan');
+        err.name = 'AbortError';
+        return err;
+    }
+
+    function throwIfAborted(signal) {
+        if (signal && signal.aborted) {
+            throw makeAbortError();
+        }
+    }
+
+    function loadImage(file) {
+        return new Promise(function (resolve, reject) {
+            var url = URL.createObjectURL(file);
+            var img = new Image();
+            img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+            img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Gagal membaca gambar')); };
+            img.src = url;
+        });
+    }
+
+    function canvasToBlob(canvas, quality) {
+        return new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', quality); });
+    }
+
+    function baseName(name) {
+        return (name || 'foto').replace(/\.[^.]+$/, '');
+    }
+
+    function report(handler, data) {
+        if (typeof handler === 'function') {
+            try { handler(data); } catch (e) { /* abaikan */ }
+        }
+    }
+
+    async function convertHeic(file, signal, onProgress, ctx) {
+        throwIfAborted(signal);
+        report(onProgress, Object.assign({}, ctx, { filePercent: 0.1, message: 'Mengonversi HEIC ke JPEG...' }));
+        var heic2any = await loadHeic2Any();
+        throwIfAborted(signal);
+        var result = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 });
+        throwIfAborted(signal);
+        var blob = Array.isArray(result) ? result[0] : result;
+        report(onProgress, Object.assign({}, ctx, { filePercent: 0.5, message: 'Konversi HEIC selesai' }));
+        return new File([blob], baseName(file.name) + '.jpg', { type: 'image/jpeg' });
+    }
+
+    async function compressFile(file, options, signal, onProgress, ctx) {
+        var maxDimension = options.maxDimension || 1600;
+        var maxBytes = options.maxBytes || (2 * 1024 * 1024);
+
+        throwIfAborted(signal);
+        report(onProgress, Object.assign({}, ctx, { filePercent: 0.05, message: 'Membaca foto...' }));
+        var img = await loadImage(file);
+        throwIfAborted(signal);
+
+        var width = img.naturalWidth || img.width;
+        var height = img.naturalHeight || img.height;
+        var scale = Math.min(1, maxDimension / Math.max(width, height));
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
+
+        report(onProgress, Object.assign({}, ctx, { filePercent: 0.25, message: 'Menyiapkan kanvas...' }));
+        var canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        var c2d = canvas.getContext('2d');
+        c2d.fillStyle = '#ffffff';
+        c2d.fillRect(0, 0, width, height);
+        c2d.drawImage(img, 0, 0, width, height);
+        throwIfAborted(signal);
+
+        var quality = 0.85;
+        var blob = await canvasToBlob(canvas, quality);
+        report(onProgress, Object.assign({}, ctx, { filePercent: 0.5, message: 'Mengompres foto...' }));
+
+        var attempt = 0;
+        while (blob && blob.size > maxBytes && quality > 0.5) {
+            throwIfAborted(signal);
+            quality = Math.round((quality - 0.1) * 10) / 10;
+            blob = await canvasToBlob(canvas, quality);
+            attempt++;
+            report(onProgress, Object.assign({}, ctx, { filePercent: Math.min(0.85, 0.5 + attempt * 0.08), message: 'Mengompres foto...' }));
+        }
+
+        var cw = width;
+        var ch = height;
+        while (blob && blob.size > maxBytes && Math.max(cw, ch) > 800) {
+            throwIfAborted(signal);
+            cw = Math.max(1, Math.round(cw * 0.85));
+            ch = Math.max(1, Math.round(ch * 0.85));
+            var rc = document.createElement('canvas');
+            rc.width = cw;
+            rc.height = ch;
+            var rctx = rc.getContext('2d');
+            rctx.fillStyle = '#ffffff';
+            rctx.fillRect(0, 0, cw, ch);
+            rctx.drawImage(img, 0, 0, cw, ch);
+            blob = await canvasToBlob(rc, Math.max(0.5, quality));
+            report(onProgress, Object.assign({}, ctx, { filePercent: 0.9, message: 'Memperkecil dimensi...' }));
+        }
+
+        if (!blob) { return file; }
+        report(onProgress, Object.assign({}, ctx, { filePercent: 1, message: 'Selesai' }));
+        return new File([blob], baseName(file.name) + '.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+    }
+
+    window.normalizeImageFiles = async function (files, options) {
+        options = options || {};
+        var signal = options.signal;
+        var onProgress = options.onProgress;
+        var maxBytes = options.maxBytes || (2 * 1024 * 1024);
+        var compressThreshold = options.compressThreshold || DEFAULT_THRESHOLD;
+
+        var list = Array.prototype.slice.call(files || []);
+        var tasks = list.map(function (file) {
+            var heic = isHeic(file);
+            var needsCompress = file.size > compressThreshold;
+            return { file: file, heic: heic, process: heic || needsCompress };
+        });
+
+        var toProcess = tasks.filter(function (task) { return task.process; });
+        var totalToProcess = toProcess.length;
+        var results = list.slice();
+        var done = 0;
+        var compressed = 0;
+        var converted = 0;
+
+        if (totalToProcess === 0) {
+            return { files: results, total: list.length, processed: 0, compressed: 0, converted: 0 };
+        }
+
+        var processIndex = 0;
+
+        async function runTask(task) {
+            var indexInProcess = processIndex;
+            processIndex++;
+            var fileIndex = list.indexOf(task.file);
+            var ctx = {
+                fileIndex: fileIndex,
+                fileCount: list.length,
+                fileName: task.file.name,
+                processIndex: indexInProcess + 1,
+                processCount: totalToProcess
+            };
+
+            function basePercent(filePercent) {
+                var clamped = Math.max(0, Math.min(1, filePercent));
+                return ((indexInProcess + clamped) / totalToProcess) * 100;
+            }
+
+            function localProgress(data) {
+                var payload = Object.assign({}, data);
+                payload.overallPercent = basePercent(payload.filePercent || 0);
+                payload.processed = done;
+                payload.processCount = totalToProcess;
+                report(onProgress, payload);
+            }
+
+            var working = task.file;
+            if (task.heic) {
+                working = await convertHeic(task.file, signal, localProgress, Object.assign({}, ctx, { overallPercent: basePercent(0) }));
+                converted++;
+            }
+            throwIfAborted(signal);
+
+            var result = working;
+            if (working.size > maxBytes) {
+                result = await compressFile(working, options, signal, localProgress, Object.assign({}, ctx, { overallPercent: basePercent(0.5) }));
+                compressed++;
+            }
+
+            results[fileIndex] = result;
+            done++;
+            report(onProgress, Object.assign({}, ctx, {
+                overallPercent: basePercent(1),
+                filePercent: 1,
+                processed: done,
+                processCount: totalToProcess,
+                processedFile: result,
+                message: 'Selesai'
+            }));
+        }
+
+        for (var i = 0; i < tasks.length; i++) {
+            if (tasks[i].process) {
+                await runTask(tasks[i]);
+            }
+        }
+
+        return { files: results, total: list.length, processed: totalToProcess, compressed: compressed, converted: converted };
+    };
+})();
+    </script>
+    @endverbatim
     <script>
         // FUNGSI BARU: Memasukkan ID foto ke input hidden dan menyembunyikannya dari UI
         function tandaiHapusFoto(idFoto) {
@@ -463,45 +697,144 @@
 
         // Penanganan Akumulasi Gambar Baru
         let kumpulanFileBerita = [];
+        let uploadAbortController = null;
 
-        function updateFileNameAndPreview(input) {
+        function tampilkanStatusUpload(pesan, persen, bisaBatal) {
+            const box = document.getElementById('uploadStatusBox');
+            const text = document.getElementById('uploadStatusText');
+            const bar = document.getElementById('uploadProgressBar');
+            const btn = document.getElementById('uploadCancelBtn');
+            if (!box) {
+                return;
+            }
+            box.style.display = 'block';
+            if (text && pesan !== undefined) {
+                text.textContent = pesan;
+            }
+            if (bar && persen !== undefined) {
+                bar.style.width = Math.max(0, Math.min(100, persen)) + '%';
+            }
+            if (btn) {
+                btn.style.display = bisaBatal ? 'inline-block' : 'none';
+            }
+        }
+
+        function renderPreviewBerita(container) {
+            container.innerHTML = '';
+            kumpulanFileBerita.forEach((file) => {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const wrapper = document.createElement('div');
+                    wrapper.style.position = 'relative';
+                    wrapper.style.display = 'inline-block';
+
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.style.width = '100px';
+                    img.style.height = '100px';
+                    img.style.objectFit = 'cover';
+                    img.style.borderRadius = '6px';
+                    img.style.border = '1px dashed #A87C7C';
+
+                    wrapper.appendChild(img);
+                    container.appendChild(wrapper);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        (function pasangTombolBatal() {
+            const btn = document.getElementById('uploadCancelBtn');
+            if (btn) {
+                btn.addEventListener('click', function () {
+                    if (uploadAbortController) {
+                        uploadAbortController.abort();
+                    }
+                });
+            }
+        })();
+
+        async function updateFileNameAndPreview(input) {
             const display = document.getElementById('fileNameDisplay');
             const container = document.getElementById('imagePreviewContainer');
 
-            if (input.files && input.files.length > 0) {
-                for (let i = 0; i < input.files.length; i++) {
-                    kumpulanFileBerita.push(input.files[i]);
-                }
+            if (!input.files || input.files.length === 0) {
+                return;
+            }
 
-                container.innerHTML = '';
-                const dataTransferObat = new DataTransfer();
+            const previousFiles = kumpulanFileBerita.slice();
+            const files = Array.from(input.files);
 
-                kumpulanFileBerita.forEach((file) => {
-                    dataTransferObat.items.add(file);
+            display.textContent = 'Memeriksa ukuran foto...';
+            display.style.color = '#A87C7C';
+            input.disabled = true;
+            window._uploadProcessing = true;
+            uploadAbortController = new AbortController();
 
-                    const reader = new FileReader();
-                    reader.onload = function (e) {
-                        const wrapper = document.createElement('div');
-                        wrapper.style.position = 'relative';
-                        wrapper.style.display = 'inline-block';
-
-                        const img = document.createElement('img');
-                        img.src = e.target.result;
-                        img.style.width = '100px';
-                        img.style.height = '100px';
-                        img.style.objectFit = 'cover';
-                        img.style.borderRadius = '6px';
-                        img.style.border = '1px dashed #A87C7C';
-
-                        wrapper.appendChild(img);
-                        container.appendChild(wrapper);
-                    };
-                    reader.readAsDataURL(file);
+            try {
+                const hasil = await window.normalizeImageFiles(files, {
+                    maxDimension: 1600,
+                    maxBytes: 2 * 1024 * 1024,
+                    compressThreshold: 2 * 1024 * 1024,
+                    signal: uploadAbortController.signal,
+                    onProgress: function (p) {
+                        const total = p.processCount || 0;
+                        const nomor = p.processIndex || 0;
+                        let pesan = 'Memproses ' + nomor + '/' + total + ': ' + (p.fileName || 'foto');
+                        if (p.message) {
+                            pesan += ' — ' + p.message;
+                        }
+                        tampilkanStatusUpload(pesan, p.overallPercent || 0, true);
+                    }
                 });
 
-                input.files = dataTransferObat.files;
-                display.textContent = kumpulanFileBerita.length + " file baru dipilih (terakumulasi)";
-                display.style.color = "#333";
+                hasil.files.forEach((file) => kumpulanFileBerita.push(file));
+
+                const dataTransfer = new DataTransfer();
+                kumpulanFileBerita.forEach((file) => dataTransfer.items.add(file));
+                input.files = dataTransfer.files;
+
+                renderPreviewBerita(container);
+                display.textContent = kumpulanFileBerita.length + ' file baru dipilih (terakumulasi)';
+                display.style.color = '#333';
+
+                if (hasil.processed > 0) {
+                    const bagian = [];
+                    if (hasil.converted > 0) {
+                        bagian.push(hasil.converted + ' foto HEIC dikonversi');
+                    }
+                    if (hasil.compressed > 0) {
+                        bagian.push(hasil.compressed + ' foto dikompres');
+                    }
+                    const ringkas = bagian.length ? bagian.join(', ') + '. ' : '';
+                    tampilkanStatusUpload('Selesai. ' + ringkas + 'Total ' + kumpulanFileBerita.length + ' foto baru siap diunggah.', 100, false);
+                } else {
+                    tampilkanStatusUpload('Semua foto sudah ≤ 2MB, tidak perlu dikompres. Total ' + kumpulanFileBerita.length + ' foto baru siap diunggah.', 100, false);
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') {
+                    const dataTransfer = new DataTransfer();
+                    previousFiles.forEach((file) => dataTransfer.items.add(file));
+                    input.files = dataTransfer.files;
+                    kumpulanFileBerita = previousFiles.slice();
+
+                    renderPreviewBerita(container);
+                    const info = kumpulanFileBerita.length
+                        ? kumpulanFileBerita.length + ' foto sebelumnya tetap dipilih.'
+                        : 'Belum ada foto baru yang dipilih.';
+                    tampilkanStatusUpload('Kompresi dibatalkan. ' + info, 0, false);
+                    display.textContent = kumpulanFileBerita.length + ' file baru dipilih';
+                    display.style.color = '#333';
+                } else {
+                    console.error(err);
+                    tampilkanStatusUpload('Gagal memproses foto: ' + (err && err.message ? err.message : 'kesalahan tidak diketahui'), 0, false);
+                    display.textContent = 'Gagal memproses foto';
+                    display.style.color = '#E53935';
+                }
+            } finally {
+                input.disabled = false;
+                window._uploadProcessing = false;
+                uploadAbortController = null;
             }
         }
     </script>
@@ -618,9 +951,9 @@ function validateFormEditBerita() {
     if (fotoInput.files.length > 0) {
         for (let i = 0; i < fotoInput.files.length; i++) {
             const file = fotoInput.files[i];
-            const allowed = ['image/jpeg', 'image/jpg', 'image/png'];
+            const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
             if (!allowed.includes(file.type)) {
-                errors.push('Format foto harus JPG atau PNG');
+                errors.push('Format foto harus JPG, PNG, atau WEBP');
                 break;
             }
             if (file.size > 2 * 1024 * 1024) {
@@ -661,6 +994,11 @@ function validateFormEditBerita() {
 }
 
 function handleSimpanEditBerita(formId) {
+    if (window._uploadProcessing) {
+        showPopupValidasi(['Mohon tunggu, foto sedang diproses...']);
+        return;
+    }
+
     const errors = validateFormEditBerita();
 
     if (errors.length > 0) {

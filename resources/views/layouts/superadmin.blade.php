@@ -52,6 +52,7 @@
             flex-direction: column;
             position: fixed;
             left: 0; top: 0; bottom: 0;
+            overflow: hidden;
             z-index: 1050; /* Z-index utama sidebar */
             transition: transform 0.3s ease;
         }
@@ -117,7 +118,14 @@
         .sidebar-nav {
             padding: 12px 0;
             flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
         }
+
+        .sidebar-nav::-webkit-scrollbar { width: 4px; }
+        .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+        .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
 
         .nav-label {
             color: rgba(255,255,255,0.3);

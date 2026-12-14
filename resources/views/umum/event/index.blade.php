@@ -29,7 +29,6 @@
         position: absolute;
         top: 0; left: 0;
         width: 100%; height: 100%;
-        z-index: 1;
     }
 
     .banner-slideshow-wrapper img, 
@@ -699,29 +698,35 @@
     const todayStr = new Date().toISOString().split('T')[0];
 
     // AMBIL DATA ACARA DINAMIS DARI CONTROLLER VIA $allEvents
-    const masterEventsDatabase = [
-        @if(isset($allEvents))
-            @foreach($allEvents as $e)
-            {
-                id: "{{ $e->id }}",
-                title: "{{ $e->nama }}",
-                excerpt: "{{ Str::limit(strip_tags($e->deskripsi), 120) }}",
-                date: "{{ \Carbon\Carbon::parse($e->tanggal)->format('Y-m-d') }}", 
-                formattedDate: "{{ \Carbon\Carbon::parse($e->tanggal)->translatedFormat('d M Y') }}",
-                lokasi: "{{ Str::limit($e->lokasi, 22) }}",
-                jam: "{{ \Carbon\Carbon::parse($e->jam)->format('H:i') }} WIB",
-                urlDetail: "{{ route('umum.event-detail', $e->id) }}",
-                galeriHTML: `@if($e->galeri && $e->galeri->isNotEmpty())
-                                @foreach($e->galeri as $index => $f)
-                                    <img src="{{ asset('storage/' . $f->path) }}" class="{{ $index === 0 ? 'active' : '' }}">
-                                @endforeach
-                             @else
-                                <img src="{{ asset('img/images-landing-page/banner_berita.jpeg') }}" class="active">
-                             @endif`
-            },
-            @endforeach
-        @endif
-    ];
+    @php
+        $masterEvents = [];
+        foreach (($allEvents ?? collect()) as $e) {
+            $galeriEvent = $e->galeri;
+            $galeriHTML = '';
+            if ($galeriEvent && $galeriEvent->isNotEmpty()) {
+                foreach ($galeriEvent as $idxFoto => $f) {
+                    $galeriHTML .= '<img src="' . asset('storage/' . $f->path) . '" class="' . ($idxFoto === 0 ? 'active' : '') . '">';
+                }
+            } else {
+                $galeriHTML = '<img src="' . asset('img/images-landing-page/banner_berita.jpeg') . '" class="active">';
+            }
+
+            $tanggalEvent = $e->tanggal ? \Carbon\Carbon::parse($e->tanggal) : null;
+
+            $masterEvents[] = [
+                'id'            => (string) $e->id,
+                'title'         => e((string) $e->nama),
+                'excerpt'       => e(\Illuminate\Support\Str::limit(strip_tags((string) $e->deskripsi), 120)),
+                'date'          => $tanggalEvent ? $tanggalEvent->format('Y-m-d') : '',
+                'formattedDate' => $tanggalEvent ? e($tanggalEvent->translatedFormat('d M Y')) : '-',
+                'lokasi'        => e(\Illuminate\Support\Str::limit((string) $e->lokasi, 22)),
+                'jam'           => $e->jam ? e(\Carbon\Carbon::parse($e->jam)->format('H:i')) . ' WIB' : '-',
+                'urlDetail'     => e(route('umum.event-detail', $e->id)),
+                'galeriHTML'    => $galeriHTML,
+            ];
+        }
+    @endphp
+    const masterEventsDatabase = @json($masterEvents);
 
     const daftarTanggalAcara = masterEventsDatabase.map(item => item.date);
 
