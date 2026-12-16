@@ -29,6 +29,7 @@ class ProfilPublikTest extends TestCase
         ]);
 
         Personel::create([
+            'nia'          => 'PUB-001',
             'nama'         => 'Raden Wijaya Aktif',
             'jabatan'      => 'Ketua Sanggar',
             'no_handphone' => '081234567801',
@@ -37,6 +38,7 @@ class ProfilPublikTest extends TestCase
         ]);
 
         Personel::create([
+            'nia'          => 'PUB-002',
             'nama'         => 'Personel Nonaktif Uji',
             'jabatan'      => 'Pelatih Lama',
             'no_handphone' => '081234567802',

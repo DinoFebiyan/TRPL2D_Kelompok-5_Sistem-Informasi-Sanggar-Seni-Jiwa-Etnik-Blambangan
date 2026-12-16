@@ -29,7 +29,6 @@ class TC_WM_003_WatermarkVisualTest extends TestCase
         $this->berwatermark = tempnam(sys_get_temp_dir(), 'wm_').'.png';
 
         imagepng($gambar, $this->asli);
-        imagedestroy($gambar);
         copy($this->asli, $this->berwatermark);
 
         $this->assertTrue(UploadHelper::tambahWatermark($this->berwatermark));
@@ -53,9 +52,6 @@ class TC_WM_003_WatermarkVisualTest extends TestCase
             }
         }
 
-        imagedestroy($asli);
-        imagedestroy($hasil);
-
         $this->assertGreaterThan(
             0,
             $berbeda,
@@ -78,9 +74,6 @@ class TC_WM_003_WatermarkVisualTest extends TestCase
                 }
             }
         }
-
-        imagedestroy($asli);
-        imagedestroy($hasil);
 
         $this->assertSame(900, $sama, 'Area di luar watermark tidak boleh berubah (PNG lossless).');
     }

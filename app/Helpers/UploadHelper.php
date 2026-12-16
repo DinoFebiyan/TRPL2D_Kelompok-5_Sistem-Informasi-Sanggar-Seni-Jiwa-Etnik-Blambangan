@@ -48,8 +48,6 @@ class UploadHelper
             ? imagepng($gambar, $pathAbsolut)
             : imagejpeg($gambar, $pathAbsolut, 90);
 
-        imagedestroy($gambar);
-
         return $berhasil;
     }
 }

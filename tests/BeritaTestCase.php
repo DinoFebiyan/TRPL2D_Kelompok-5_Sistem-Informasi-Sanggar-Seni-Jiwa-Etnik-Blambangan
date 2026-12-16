@@ -112,7 +112,6 @@ abstract class BeritaTestCase extends TestCase
         ob_start();
         imagejpeg($im);
         $data = (string) ob_get_clean();
-        imagedestroy($im);
 
         return $ukuran > strlen($data) ? $data.str_repeat("\0", $ukuran - strlen($data)) : $data;
     }

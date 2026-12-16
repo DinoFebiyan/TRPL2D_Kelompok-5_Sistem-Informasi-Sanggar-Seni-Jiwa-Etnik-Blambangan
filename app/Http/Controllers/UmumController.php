@@ -241,7 +241,7 @@ class UmumController extends Controller
 
         $personelQuery = Personel::with(['galeri' => function ($q) {
             $q->where('kategori', 'profil');
-        }]);
+        }])->where('status', 'aktif');
 
         // Filter berdasarkan pencarian teks
         if (! empty($search)) {
@@ -269,19 +269,19 @@ class UmumController extends Controller
             $pelatih = collect();
             $anggota = collect();
         } else {
-            // Tampilan normal: pisah per section (hanya yang aktif atau semua sesuai sistem Anda)
+            // Tampilan normal: pisah per section (hanya personel aktif)
             $personels = null;
             $pengurus = Personel::with(['galeri' => function ($q) {
                 $q->where('kategori', 'profil');
-            }])->where('peran', 'pengurus')->get();
+            }])->where('peran', 'pengurus')->where('status', 'aktif')->get();
 
             $pelatih = Personel::with(['galeri' => function ($q) {
                 $q->where('kategori', 'profil');
-            }])->where('peran', 'pelatih')->get();
+            }])->where('peran', 'pelatih')->where('status', 'aktif')->get();
 
             $anggota = Personel::with(['galeri' => function ($q) {
                 $q->where('kategori', 'profil');
-            }])->where('peran', 'anggota')->get();
+            }])->where('peran', 'anggota')->where('status', 'aktif')->get();
         }
 
         return view('umum.profil.index', compact('profil', 'pengurus', 'pelatih', 'anggota', 'personels', 'isFiltered'));

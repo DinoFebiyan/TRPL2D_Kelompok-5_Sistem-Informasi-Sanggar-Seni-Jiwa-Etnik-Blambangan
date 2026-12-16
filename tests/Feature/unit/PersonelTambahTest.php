@@ -30,6 +30,7 @@ class PersonelTambahTest extends TestCase
 
         // Sesuaikan nama route jika di routes/web.php menggunakan penamaan lain
         $response = $this->post(route('superadmin.store-pengurus'), [
+            'nia'       => 'PG-001',
             'nama'      => 'Budi Santoso',
             'jabatan'   => 'Sekretaris Sanggar',
             'instagram' => '@budisantoso',
@@ -42,6 +43,7 @@ class PersonelTambahTest extends TestCase
         $response->assertRedirect(route('superadmin.kelola-profil'));
 
         $this->assertDatabaseHas('personel', [
+            'nia'          => 'PG-001',
             'nama'         => 'Budi Santoso',
             'jabatan'      => 'Sekretaris Sanggar',
             'no_handphone' => '081234567890',
@@ -69,6 +71,7 @@ class PersonelTambahTest extends TestCase
 
         // Sesuaikan nama route jika di routes/web.php menggunakan penamaan lain
         $response = $this->post(route('superadmin.store-pelatih'), [
+            'nia'       => 'PL-001',
             'nama'      => 'Sari Wulandari',
             'jabatan'   => 'Pelatih Tari Tradisional',
             'instagram' => '@sariwulandari',
@@ -81,6 +84,7 @@ class PersonelTambahTest extends TestCase
         $response->assertRedirect(route('superadmin.kelola-profil'));
 
         $this->assertDatabaseHas('personel', [
+            'nia'          => 'PL-001',
             'nama'         => 'Sari Wulandari',
             'jabatan'      => 'Pelatih Tari Tradisional',
             'no_handphone' => '081987654321',

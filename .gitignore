@@ -24,3 +24,8 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 storage/app/backups/ 
+# File hasil upload pengguna
+/storage/app/public/berita/
+/storage/app/public/event/
+/storage/app/public/header/
+/storage/app/public/katalog/

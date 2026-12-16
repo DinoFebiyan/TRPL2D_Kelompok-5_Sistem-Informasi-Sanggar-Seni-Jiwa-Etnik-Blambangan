@@ -27,6 +27,7 @@ class PersonelEditTest extends TestCase
         $this->actingAs($admin);
 
         $pengurus = Personel::create([
+            'nia'          => 'PG-100',
             'nama'         => 'Budi Lama',
             'jabatan'      => 'Bendahara',
             'no_handphone' => '081111111111',
@@ -37,6 +38,7 @@ class PersonelEditTest extends TestCase
         $fotoBaru = UploadedFile::fake()->image('pengurus_edit.jpg', 500, 500);
 
         $response = $this->put(route('superadmin.update-pengurus', $pengurus->id), [
+            'nia'       => 'PG-100U',
             'nama'      => 'Budi Santoso Baru',
             'jabatan'   => 'Sekretaris Sanggar',
             'instagram' => '@budibaru',
@@ -50,6 +52,7 @@ class PersonelEditTest extends TestCase
 
         $this->assertDatabaseHas('personel', [
             'id'           => $pengurus->id,
+            'nia'          => 'PG-100U',
             'nama'         => 'Budi Santoso Baru',
             'jabatan'      => 'Sekretaris Sanggar',
             'no_handphone' => '081222333444',
@@ -65,6 +68,7 @@ class PersonelEditTest extends TestCase
         $this->actingAs($admin);
 
         $pelatih = Personel::create([
+            'nia'          => 'PL-100',
             'nama'         => 'Sari Lama',
             'jabatan'      => 'Pelatih Dasar',
             'no_handphone' => '081555555555',
@@ -73,6 +77,7 @@ class PersonelEditTest extends TestCase
         ]);
 
         $response = $this->put(route('superadmin.update-pelatih', $pelatih->id), [
+            'nia'       => 'PL-100U',
             'nama'      => 'Sari Wulandari Baru',
             'jabatan'   => 'Pelatih Tari Utama',
             'instagram' => '@saribaru',
@@ -85,6 +90,7 @@ class PersonelEditTest extends TestCase
 
         $this->assertDatabaseHas('personel', [
             'id'           => $pelatih->id,
+            'nia'          => 'PL-100U',
             'nama'         => 'Sari Wulandari Baru',
             'jabatan'      => 'Pelatih Tari Utama',
             'no_handphone' => '081666777888',

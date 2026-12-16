@@ -30,6 +30,7 @@ class PersonelHapusTest extends TestCase
         Storage::disk('public')->put($pathFoto, 'konten foto pengurus');
 
         $pengurus = Personel::create([
+            'nia'          => 'PG-DEL-1',
             'nama'         => 'Pengurus Akan Dihapus',
             'jabatan'      => 'Bendahara',
             'no_handphone' => '081234560001',
@@ -62,6 +63,7 @@ class PersonelHapusTest extends TestCase
         $this->actingAs($admin);
 
         $pelatih = Personel::create([
+            'nia'          => 'PL-DEL-1',
             'nama'         => 'Pelatih Akan Dihapus',
             'jabatan'      => 'Pelatih Tari',
             'no_handphone' => '081234560002',

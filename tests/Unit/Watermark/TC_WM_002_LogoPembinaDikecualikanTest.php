@@ -77,7 +77,6 @@ class TC_WM_002_LogoPembinaDikecualikanTest extends TestCase
         $gambar = imagecreatetruecolor(300, 200);
         imagefill($gambar, 0, 0, imagecolorallocate($gambar, 255, 255, 255));
         imagepng($gambar, $asal);
-        imagedestroy($gambar);
 
         $this->berkasSementara = $asal;
         $md5Awal = md5_file($asal);

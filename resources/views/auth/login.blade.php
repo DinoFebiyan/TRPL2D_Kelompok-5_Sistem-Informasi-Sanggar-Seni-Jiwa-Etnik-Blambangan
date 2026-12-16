@@ -525,7 +525,9 @@
         }
     </style>
 
+@if (config('services.recaptcha.enabled', true))
 <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+@endif
 
 </head>
 
@@ -644,6 +646,7 @@
                 </div>
                 
                 
+                @if (config('services.recaptcha.enabled', true))
                 <div style="margin-bottom:20px;">
                     <div class="g-recaptcha"
                         data-sitekey="{{ config('services.recaptcha.site_key') }}">
@@ -653,6 +656,7 @@
                     <p class="field-error">{{ $message }}</p>
                     @enderror
                 </div>
+                @endif
 
                 
                 <button type="submit" class="btn-login">Masuk</button>

@@ -25,33 +25,34 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        // 1. Validasi reCAPTCHA
-        $request->validate([
-            'g-recaptcha-response' => ['required'],
-        ], [
-            'g-recaptcha-response.required' => 'Silakan centang reCAPTCHA terlebih dahulu.',
-        ]);
+        // 1. Validasi & verifikasi reCAPTCHA (dapat dinonaktifkan untuk lingkungan lokal)
+        if (config('services.recaptcha.enabled', true)) {
+            $request->validate([
+                'g-recaptcha-response' => ['required'],
+            ], [
+                'g-recaptcha-response.required' => 'Silakan centang reCAPTCHA terlebih dahulu.',
+            ]);
 
-        // 2. Verifikasi reCAPTCHA ke server Google
-        $response = Http::asForm()->post(
-            'https://www.google.com/recaptcha/api/siteverify',
-            [
-                'secret' => config('services.recaptcha.secret_key'),
-                'response' => $request->input('g-recaptcha-response'),
-            ]
-        );
+            $response = Http::timeout(10)->asForm()->post(
+                'https://www.google.com/recaptcha/api/siteverify',
+                [
+                    'secret' => config('services.recaptcha.secret_key'),
+                    'response' => $request->input('g-recaptcha-response'),
+                ]
+            );
 
-        $hasilCaptcha = $response->json();
+            $hasilCaptcha = $response->json();
 
-        if (! ($hasilCaptcha['success'] ?? false)) {
-            return back()
-                ->withErrors([
-                    'g-recaptcha-response' => 'Verifikasi reCAPTCHA gagal.',
-                ])
-                ->withInput();
+            if (! ($hasilCaptcha['success'] ?? false)) {
+                return back()
+                    ->withErrors([
+                        'g-recaptcha-response' => 'Verifikasi reCAPTCHA gagal.',
+                    ])
+                    ->withInput();
+            }
         }
 
-        // 3. Ambil kredensial email & password
+        // 2. Ambil kredensial email & password
         $credentials = $request->only('email', 'password');
 
         // 4. Coba Autentikasi Manual dengan Pesan Kustom Bahasa Indonesia
