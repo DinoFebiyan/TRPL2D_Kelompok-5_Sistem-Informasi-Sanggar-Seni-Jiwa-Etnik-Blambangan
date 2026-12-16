@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Test;
+
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -33,7 +35,7 @@ class GaleriWatermarkFeatureTest extends TestCase
         }
     }
 
-    /** @test */
+#[Test]
     public function tc_gal_001_unggah_foto_baru_ke_galeri_dengan_opsi_watermark()
     {
         // Login sebagai superadmin

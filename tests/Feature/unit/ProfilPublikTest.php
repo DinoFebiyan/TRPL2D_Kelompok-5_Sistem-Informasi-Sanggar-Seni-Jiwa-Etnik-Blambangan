@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Test;
+
 use App\Models\Personel;
 use App\Models\ProfilSanggar;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,7 +19,7 @@ class ProfilPublikTest extends TestCase
         $this->artisan('migrate');
     }
 
-    /** @test */
+#[Test]
     public function tc_prf_003_halaman_profil_publik_menampilkan_profil_dan_personel_aktif()
     {
         ProfilSanggar::create([

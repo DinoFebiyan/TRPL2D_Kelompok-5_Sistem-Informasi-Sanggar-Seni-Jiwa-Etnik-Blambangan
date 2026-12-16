@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Test;
+
 use App\Models\Galeri;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -18,7 +20,7 @@ class GaleriFilterPublikTest extends TestCase
         Storage::fake('public');
     }
 
-    /** @test */
+#[Test]
     public function tc_gal_004_filter_galeri_publik_berdasarkan_kategori()
     {
         $pathEvent = 'galeri/filter_event_unik.jpg';

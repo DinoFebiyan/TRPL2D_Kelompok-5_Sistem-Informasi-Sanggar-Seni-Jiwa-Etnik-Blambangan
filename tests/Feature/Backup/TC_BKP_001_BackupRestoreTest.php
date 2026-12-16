@@ -13,6 +13,8 @@ class TC_BKP_001_BackupRestoreTest extends TestCase
 {
     private string $temporaryPath;
 
+    private string $databaseFile = '';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -26,32 +28,71 @@ class TC_BKP_001_BackupRestoreTest extends TestCase
             true
         );
 
-        // Arahkan database_path() dan storage_path() ke folder sementara agar
-        // perintah backup/restore tidak menyentuh database aplikasi yang asli.
-        $this->app->useDatabasePath($this->temporaryPath.DIRECTORY_SEPARATOR.'database');
+        // Arahkan storage_path() ke folder sementara agar file cadangan tidak
+        // tercampur dengan file aplikasi yang asli.
         $this->app->useStoragePath($this->temporaryPath.DIRECTORY_SEPARATOR.'storage');
 
-        $databaseFile = database_path('database.sqlite');
-        File::put($databaseFile, '');
+        $connection = config('database.default', 'sqlite');
 
-        config()->set('database.default', 'sqlite');
-        config()->set('database.connections.sqlite.database', $databaseFile);
+        if (in_array($connection, ['sqlite'], true)) {
+            if (! extension_loaded('pdo_sqlite')) {
+                $this->markTestSkipped('Ekstensi pdo_sqlite tidak tersedia di lingkungan pengujian ini.');
+            }
 
-        DB::purge('sqlite');
-        DB::reconnect('sqlite');
+            // Arahkan database_path() ke folder sementara agar perintah
+            // backup/restore tidak menyentuh database aplikasi yang asli.
+            $this->app->useDatabasePath($this->temporaryPath.DIRECTORY_SEPARATOR.'database');
 
-        $this->artisan('migrate', [
-            '--database' => 'sqlite',
+            $this->databaseFile = database_path('database.sqlite');
+            File::put($this->databaseFile, '');
+
+            config()->set('database.connections.sqlite.database', $this->databaseFile);
+
+            DB::purge('sqlite');
+            DB::reconnect('sqlite');
+
+            $this->artisan('migrate:fresh', [
+                '--database' => 'sqlite',
+                '--force' => true,
+                '--path' => 'database/migrations',
+            ])->assertExitCode(0);
+
+            return;
+        }
+
+        $driver = config("database.connections.{$connection}.driver", $connection);
+
+        if (in_array($driver, ['mysql', 'mariadb'], true) && ! extension_loaded('pdo_mysql')) {
+            $this->markTestSkipped('Ekstensi pdo_mysql tidak tersedia di lingkungan pengujian ini.');
+        }
+
+        try {
+            // Untuk MySQL/MariaDB gunakan koneksi uji yang aktif dari konfigurasi.
+            DB::purge($connection);
+            DB::reconnect($connection);
+            DB::connection($connection)->getPdo();
+        } catch (\Throwable $e) {
+            $this->markTestSkipped('Koneksi database uji ['.$connection.'] tidak tersedia: '.$e->getMessage());
+        }
+
+        $this->artisan('migrate:fresh', [
+            '--database' => $connection,
             '--force' => true,
-            // Relatif terhadap base_path() karena opsi --path tidak menerima path absolut.
-            '--path' => 'database/migrations',
         ])->assertExitCode(0);
     }
 
     protected function tearDown(): void
     {
-        DB::purge('sqlite');
-        File::deleteDirectory($this->temporaryPath);
+        $connection = config('database.default', 'sqlite');
+
+        if (in_array($connection, ['sqlite'], true) && extension_loaded('pdo_sqlite')) {
+            DB::disconnect('sqlite');
+            DB::purge('sqlite');
+        }
+
+        if (isset($this->temporaryPath) && File::isDirectory($this->temporaryPath)) {
+            File::deleteDirectory($this->temporaryPath);
+        }
 
         parent::tearDown();
     }
@@ -61,7 +102,7 @@ class TC_BKP_001_BackupRestoreTest extends TestCase
         $user = User::factory()->create();
         Event::factory()->count(2)->create(['user_id' => $user->id]);
 
-        $this->artisan('db:sqlite-backup')
+        $this->artisan('db:backup')
             ->assertExitCode(0);
 
         $backupDir = storage_path('app/backups');
@@ -94,12 +135,16 @@ class TC_BKP_001_BackupRestoreTest extends TestCase
         );
 
         // Tutup koneksi agar berkas SQLite bisa ditimpa oleh perintah restore.
-        DB::purge('sqlite');
+        $connection = config('database.default', 'sqlite');
+        DB::disconnect($connection);
+        DB::purge($connection);
 
-        $this->artisan('db:sqlite-restore')
-            ->assertExitCode(0);
+        $this->artisan('db:restore', [
+            '--file' => $latestBackup->getFilename(),
+            '--force' => true,
+        ])->assertExitCode(0);
 
-        DB::reconnect('sqlite');
+        DB::reconnect($connection);
 
         $restoredCount = Event::count();
         $this->assertSame(

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Test;
+
 use App\Models\Personel;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,7 +22,7 @@ class PersonelEditTest extends TestCase
         Storage::fake('public');
     }
 
-    /** @test */
+#[Test]
     public function tc_psn_003_mengedit_data_pengurus_berhasil()
     {
         $admin = User::factory()->create(['peran' => 'superadmin']);
@@ -61,7 +63,7 @@ class PersonelEditTest extends TestCase
         ]);
     }
 
-    /** @test */
+#[Test]
     public function tc_psn_003_mengedit_data_pelatih_berhasil()
     {
         $admin = User::factory()->create(['peran' => 'superadmin']);

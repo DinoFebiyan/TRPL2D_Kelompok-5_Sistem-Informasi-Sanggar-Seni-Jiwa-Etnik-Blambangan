@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Test;
+
 use App\Models\Galeri;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -18,7 +20,7 @@ class WatermarkPublikTest extends TestCase
         Storage::fake('public');
     }
 
-    /** @test */
+#[Test]
     public function tc_wm_003_watermark_terlihat_pada_foto_di_halaman_publik()
     {
         $pathWatermark = 'galeri/foto_berwatermark_test.jpg';

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Test;
+
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -19,7 +21,7 @@ class ProfilLogoPembinaTest extends TestCase
         Storage::fake('public');
     }
 
-    /** @test */
+#[Test]
     public function tc_prf_004_memperbarui_logo_dan_foto_pembina_tanpa_watermark()
     {
         // Login sebagai superadmin

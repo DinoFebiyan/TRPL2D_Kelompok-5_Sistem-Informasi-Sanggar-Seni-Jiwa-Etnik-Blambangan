@@ -1,0 +1,4 @@
+# Ignore all files in public storage, but keep safety placeholders.
+*
+!.gitignore
+!.htaccess

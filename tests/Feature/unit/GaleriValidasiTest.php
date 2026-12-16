@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Test;
+
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -19,7 +21,7 @@ class GaleriValidasiTest extends TestCase
         Storage::fake('public');
     }
 
-    /** @test */
+#[Test]
     public function tc_gal_002_validasi_unggah_foto_gagal_jika_file_bukan_gambar_atau_kosong()
     {
         // Login sebagai admin

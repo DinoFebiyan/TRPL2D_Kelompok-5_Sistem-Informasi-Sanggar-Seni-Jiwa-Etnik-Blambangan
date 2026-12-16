@@ -2,6 +2,8 @@
 
 namespace Tests\Unit;
 
+use PHPUnit\Framework\Attributes\Test;
+
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
@@ -23,7 +25,7 @@ class ProfilSanggarValidasiTest extends TestCase
         ];
     }
 
-    /** @test */
+#[Test]
     public function tc_prf_002_validasi_gagal_jika_field_wajib_profil_kosong()
     {
         $validator = Validator::make([
@@ -42,7 +44,7 @@ class ProfilSanggarValidasiTest extends TestCase
         $this->assertArrayHasKey('sambutan_pembina', $validator->errors()->toArray());
     }
 
-    /** @test */
+#[Test]
     public function tc_prf_002_validasi_gagal_jika_logo_atau_foto_pembina_bukan_gambar()
     {
         $fileBukanGambar = UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf');
@@ -62,7 +64,7 @@ class ProfilSanggarValidasiTest extends TestCase
         $this->assertArrayHasKey('foto_pembina', $validator->errors()->toArray());
     }
 
-    /** @test */
+#[Test]
     public function tc_prf_002_validasi_berhasil_dengan_data_dan_gambar_valid()
     {
         $validator = Validator::make([

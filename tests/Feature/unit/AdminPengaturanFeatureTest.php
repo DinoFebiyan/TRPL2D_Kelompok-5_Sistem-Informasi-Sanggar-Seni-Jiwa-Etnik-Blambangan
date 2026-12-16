@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Test;
+
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -10,7 +12,7 @@ class AdminPengaturanFeatureTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @test */
+#[Test]
     public function admin_dapat_melihat_halaman_pengaturan()
     {
         $admin = User::factory()->create(['peran' => 'admin']);
@@ -20,7 +22,7 @@ class AdminPengaturanFeatureTest extends TestCase
         $response->assertStatus(200);
     }
 
-    /** @test */
+#[Test]
     public function admin_dapat_memperbarui_profil_melalui_halaman_pengaturan()
     {
         $admin = User::factory()->create([

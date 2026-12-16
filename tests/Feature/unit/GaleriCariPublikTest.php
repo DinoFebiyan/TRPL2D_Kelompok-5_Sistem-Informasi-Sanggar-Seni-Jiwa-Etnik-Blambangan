@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Test;
+
 use App\Models\Galeri;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -18,7 +20,7 @@ class GaleriCariPublikTest extends TestCase
         Storage::fake('public');
     }
 
-    /** @test */
+#[Test]
     public function tc_gal_005_pencarian_galeri_publik_berdasarkan_nama_file()
     {
         $pathCocok = 'galeri/tari_seblang_unik.jpg';

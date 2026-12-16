@@ -2,6 +2,8 @@
 
 namespace Tests\Unit;
 
+use PHPUnit\Framework\Attributes\Test;
+
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
@@ -21,7 +23,7 @@ class PersonelValidasiTest extends TestCase
         ];
     }
 
-    /** @test */
+#[Test]
     public function tc_psn_002_validasi_gagal_jika_field_wajib_kosong_atau_status_tidak_valid()
     {
         $validator = Validator::make([
@@ -36,7 +38,7 @@ class PersonelValidasiTest extends TestCase
         $this->assertArrayHasKey('status', $validator->errors()->toArray());
     }
 
-    /** @test */
+#[Test]
     public function tc_psn_002_validasi_gagal_jika_foto_bukan_gambar()
     {
         $fileBukanGambar = UploadedFile::fake()->create('catatan.txt', 50, 'text/plain');
@@ -52,7 +54,7 @@ class PersonelValidasiTest extends TestCase
         $this->assertArrayHasKey('foto.0', $validator->errors()->toArray());
     }
 
-    /** @test */
+#[Test]
     public function tc_psn_002_validasi_berhasil_dengan_data_pengurus_atau_pelatih_valid()
     {
         $validator = Validator::make([

@@ -12,21 +12,45 @@ use Tests\BeritaTestCase;
  */
 class TC_BRT_008_BeritaPublikKondisiBatasTest extends BeritaTestCase
 {
+    private string $defaultConnection = '';
+
     private function matikanDatabase(): void
     {
-        config(['database.connections.mati' => [
-            'driver' => 'sqlite',
-            'database' => '/tidak/ada/mati.sqlite',
-            'prefix' => '',
-            'foreign_key_constraints' => false,
-        ]]);
+        $this->defaultConnection = (string) config('database.default');
+        $config = config("database.connections.{$this->defaultConnection}", []);
+        $driver = $config['driver'] ?? $this->defaultConnection;
+
+        $broken = array_merge($config, [
+            'driver' => $driver,
+        ]);
+
+        if ($driver === 'sqlite') {
+            $broken['database'] = '/tidak/ada/mati.sqlite';
+            $broken['foreign_key_constraints'] = false;
+        } elseif (in_array($driver, ['mysql', 'mariadb'], true)) {
+            $broken['host'] = '127.0.0.1';
+            $broken['port'] = 65530;
+            $broken['database'] = 'database_tidak_ada';
+            $broken['username'] = 'user_tidak_ada';
+            $broken['password'] = 'password_tidak_valid';
+        } else {
+            $broken['host'] = '127.0.0.1';
+            $broken['port'] = 65530;
+            $broken['database'] = 'database_tidak_ada';
+        }
+
+        config(['database.connections.mati' => $broken]);
         config(['database.default' => 'mati']);
+        DB::setDefaultConnection('mati');
         DB::purge('mati');
     }
 
     private function hidupkanDatabase(): void
     {
-        config(['database.default' => 'sqlite']);
+        $default = $this->defaultConnection !== '' ? $this->defaultConnection : (string) config('database.default', 'sqlite');
+        config(['database.default' => $default]);
+        DB::setDefaultConnection($default);
+        DB::disconnect('mati');
         DB::purge('mati');
     }
 

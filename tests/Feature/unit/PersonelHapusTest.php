@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Test;
+
 use App\Models\Galeri;
 use App\Models\Personel;
 use App\Models\User;
@@ -20,7 +22,7 @@ class PersonelHapusTest extends TestCase
         Storage::fake('public');
     }
 
-    /** @test */
+#[Test]
     public function tc_psn_004_menghapus_data_pengurus_berhasil()
     {
         $admin = User::factory()->create(['peran' => 'superadmin']);
@@ -56,7 +58,7 @@ class PersonelHapusTest extends TestCase
         ]);
     }
 
-    /** @test */
+#[Test]
     public function tc_psn_004_menghapus_data_pelatih_berhasil()
     {
         $admin = User::factory()->create(['peran' => 'superadmin']);
