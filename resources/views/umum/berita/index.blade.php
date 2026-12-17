@@ -392,21 +392,13 @@
         <div class="banner-slideshow-wrapper header-slideshow-container">
             @if(isset($profil) && $profil->headers && $profil->headers->isNotEmpty())
                 @foreach($profil->headers as $index => $headerFoto)
-                    <img src="{{ asset('storage/' . $headerFoto->path) }}" 
-                         alt="Header Sanggar JEB" 
-                         class="{{ $index === 0 ? 'active' : '' }}" 
-                         onerror="this.style.display='none'; document.getElementById('header-fallback').classList.add('active');">
+                    <img src="{{ asset('storage/' . $headerFoto->path) }}"
+                         alt="Header Sanggar JEB"
+                         class="{{ $index === 0 ? 'active' : '' }}"
+                         onerror="this.onerror=null; this.src='{{ asset('img/images-landing-page/banner_berita.jpeg') }}';">
                 @endforeach
-
-                <div id="header-fallback" class="banner-error-fallback">
-                    <i class="fas fa-image" style="font-size: 3.5rem; color: rgba(255,255,255,0.3); margin-bottom: 8px;"></i>
-                    <span style="font-size: 0.85rem; color: rgba(255,255,255,0.5); font-weight: 500;">Gagal Memuat Header</span>
-                </div>
             @else
-                <div class="banner-error-fallback active">
-                    <i class="fas fa-image" style="font-size: 3.5rem; color: rgba(255,255,255,0.3); margin-bottom: 8px;"></i>
-                    <span style="font-size: 0.85rem; color: rgba(255,255,255,0.5); font-weight: 500;">Gagal Memuat Header</span>
-                </div>
+                <img src="{{ asset('img/images-landing-page/banner_berita.jpeg') }}" alt="Header Sanggar JEB" class="active">
             @endif
         </div>
         

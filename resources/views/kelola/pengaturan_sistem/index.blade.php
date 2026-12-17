@@ -301,8 +301,8 @@
         
         {{-- Frame Karosel Slideshow --}}
         <div class="header-preview-display slideshow-container">
-            @if($sistem->headers && $sistem->headers->isNotEmpty())
-                @foreach($sistem->headers as $index => $header)
+            @if($headerBanners && $headerBanners->isNotEmpty())
+                @foreach($headerBanners as $index => $header)
                     <img src="{{ asset('storage/' . $header->path) }}" alt="Header" class="{{ $index === 0 ? 'active' : '' }}">
                 @endforeach
             @else
@@ -318,7 +318,7 @@
 
         {{-- Koleksi Gambar Mini: Berjejer Menyamping --}}
         <div class="header-flex-row-list">
-            @forelse($sistem->headers as $key => $header)
+            @forelse($headerBanners as $key => $header)
                 <div class="header-mini-card">
                     <div class="img-thumb-frame">
                         <img src="{{ asset('storage/' . $header->path) }}" alt="Thumb">

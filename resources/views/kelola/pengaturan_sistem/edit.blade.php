@@ -92,9 +92,9 @@
                 {{-- MANAGER HEADER FILE MULTIPLE --}}
                 <div class="form-group">
                     <label>Gambar Banner Slideshow Saat Ini</label>
-                    @if($sistem->headers && $sistem->headers->isNotEmpty())
+                    @if($headerBanners && $headerBanners->isNotEmpty())
                         <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 15px;">
-                            @foreach($sistem->headers as $foto)
+                            @foreach($headerBanners as $foto)
                                 <div id="foto-lama-box-{{ $foto->id }}" style="position: relative; display: inline-block;">
                                     <img src="{{ asset('storage/' . $foto->path) }}" style="width: 150px; height: 90px; object-fit: cover; border-radius: 8px; border: 1px solid #c0c0c0;">
                                     <button type="button" class="btn-hapus-foto-lama" onclick="tandaiHapusHeader({{ $foto->id }})">

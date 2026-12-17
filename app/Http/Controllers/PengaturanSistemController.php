@@ -3,16 +3,29 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\UploadHelper;
-use Illuminate\Http\Request;
 use App\Models\Galeri;
 use App\Models\LogAktivitas;
 use App\Models\PengaturanSistem;
+use App\Models\ProfilSanggar;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 
 class PengaturanSistemController extends Controller
 {
+    /**
+     * BUG-05: Banner yang tampil di halaman publik diambil dari relasi
+     * ProfilSanggar::headers(). Pakai sumber yang sama di panel admin agar
+     * foto yang ditambahkan lewat web langsung muncul di semua halaman.
+     */
+    private function headerBanners()
+    {
+        $profil = ProfilSanggar::with('headers')->first();
+
+        return $profil ? $profil->headers : collect();
+    }
+
     public function index()
     {
         $sistem = PengaturanSistem::with('headers')->first();
@@ -30,7 +43,9 @@ class PengaturanSistemController extends Controller
             });
         }
 
-        return view('kelola.pengaturan_sistem.index', compact('sistem', 'backups'));
+        $headerBanners = $this->headerBanners();
+
+        return view('kelola.pengaturan_sistem.index', compact('sistem', 'backups', 'headerBanners'));
     }
 
     public function edit()
@@ -42,7 +57,9 @@ class PengaturanSistemController extends Controller
             ]);
         }
 
-        return view('kelola.pengaturan_sistem.edit', compact('sistem'));
+        $headerBanners = $this->headerBanners();
+
+        return view('kelola.pengaturan_sistem.edit', compact('sistem', 'headerBanners'));
     }
 
     public function update(Request $request)
@@ -51,6 +68,15 @@ class PengaturanSistemController extends Controller
         if (! $sistem) {
             $sistem = PengaturanSistem::create([
                 'link_maps' => '', 'link_wa' => '', 'link_email' => '', 'link_instagram' => '', 'link_tiktok' => '',
+            ]);
+        }
+
+        // BUG-05: galeri banner harus berada di bawah ProfilSanggar karena
+        // itulah yang dibaca halaman publik.
+        $profil = ProfilSanggar::first();
+        if (! $profil) {
+            $profil = ProfilSanggar::create([
+                'deskripsi' => '', 'visi' => '', 'misi' => '', 'sejarah' => '', 'sambutan_pembina' => '',
             ]);
         }
 
@@ -69,7 +95,9 @@ class PengaturanSistemController extends Controller
         // Hapus Header lama yang ditandai
         if ($request->filled('hapus_header')) {
             foreach ($request->hapus_header as $fotoId) {
-                $fotoLama = Galeri::where('sumber_id', $sistem->id)->where('kategori', 'header')->find($fotoId);
+                $fotoLama = Galeri::where('kategori', 'header')
+                    ->whereIn('sumber_id', [$profil->id, $sistem->id])
+                    ->find($fotoId);
                 if ($fotoLama) {
                     if (Storage::disk('public')->exists($fotoLama->path)) {
                         Storage::disk('public')->delete($fotoLama->path);
@@ -93,7 +121,7 @@ class PengaturanSistemController extends Controller
             foreach ($request->file('header_files') as $file) {
                 $path = $file->store('header', 'public');
                 Galeri::create([
-                    'sumber_id' => $sistem->id,
+                    'sumber_id' => $profil->id,
                     'path' => $path,
                     'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
                     'kategori' => 'header',
@@ -123,8 +151,9 @@ class PengaturanSistemController extends Controller
 
     public function backupManual()
     {
-        \Illuminate\Support\Facades\Artisan::call('db:backup');
+        Artisan::call('db:backup');
         LogAktivitas::create(['user_id' => auth()->id(), 'aktivitas' => 'Membuat backup lengkap (.zip) database & media.', 'waktu' => now()]);
+
         return back()->with('success', 'Backup lengkap berhasil dibuat.');
     }
 
@@ -132,27 +161,33 @@ class PengaturanSistemController extends Controller
     {
         $request->validate(['file' => 'required|string']);
         $filename = basename($request->file);
-        \Illuminate\Support\Facades\Artisan::call('db:restore', ['--file' => $filename, '--force' => true]);
-        LogAktivitas::create(['user_id' => auth()->id(), 'aktivitas' => 'Restorasi lengkap database & media dari: ' . $filename, 'waktu' => now()]);
+        Artisan::call('db:restore', ['--file' => $filename, '--force' => true]);
+        LogAktivitas::create(['user_id' => auth()->id(), 'aktivitas' => 'Restorasi lengkap database & media dari: '.$filename, 'waktu' => now()]);
+
         return back()->with('success', 'Database dan media berhasil dipulihkan.');
     }
 
     public function downloadBackup($filename)
     {
-        $path = storage_path('app/backups/' . basename($filename));
-        if (!File::exists($path)) return back()->with('error', 'File tidak ditemukan.');
-        LogAktivitas::create(['user_id' => auth()->id(), 'aktivitas' => 'Unduh backup: ' . $filename, 'waktu' => now()]);
+        $path = storage_path('app/backups/'.basename($filename));
+        if (! File::exists($path)) {
+            return back()->with('error', 'File tidak ditemukan.');
+        }
+        LogAktivitas::create(['user_id' => auth()->id(), 'aktivitas' => 'Unduh backup: '.$filename, 'waktu' => now()]);
+
         return response()->download($path);
     }
 
     public function hapusBackup($filename)
     {
-        $path = storage_path('app/backups/' . basename($filename));
+        $path = storage_path('app/backups/'.basename($filename));
         if (File::exists($path)) {
             File::delete($path);
-            LogAktivitas::create(['user_id' => auth()->id(), 'aktivitas' => 'Hapus backup: ' . $filename, 'waktu' => now()]);
+            LogAktivitas::create(['user_id' => auth()->id(), 'aktivitas' => 'Hapus backup: '.$filename, 'waktu' => now()]);
+
             return back()->with('success', 'File berhasil dihapus.');
         }
+
         return back()->with('error', 'File tidak ditemukan.');
     }
 }

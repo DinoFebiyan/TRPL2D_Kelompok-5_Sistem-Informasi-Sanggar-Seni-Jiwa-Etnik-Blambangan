@@ -7,7 +7,6 @@ use App\Models\Event;
 use App\Models\Galeri;
 use App\Models\Katalog;
 use App\Models\PengaturanSistem;
-use App\Models\Personel;
 use App\Models\ProfilSanggar;
 use App\Models\User;
 use Carbon\Carbon;
@@ -18,16 +17,49 @@ use Illuminate\Support\Facades\Storage;
 
 class DatabaseSeeder extends Seeder
 {
+    /**
+     * Salin gambar demo dari public/ ke disk 'public'.
+     *
+     * BUG-05: sumber demo bisa tersimpan dengan ekstensi .jpg, .jpeg, maupun
+     * .png (dan huruf besar/kecil). Jadi jangan langsung gagal ketika nama
+     * file di seeder sedikit berbeda — cari dulu semua kandidat ekstensinya.
+     */
     private function copyDemoImage(string $srcPublicRelative, string $destStorageRelative): string
     {
-        $src = public_path($srcPublicRelative);
+        foreach ($this->kandidatGambar($srcPublicRelative) as $kandidat) {
+            $src = public_path($kandidat);
 
-        if (file_exists($src)) {
-            Storage::disk('public')->put($destStorageRelative, file_get_contents($src));
-            return $destStorageRelative;
+            if (is_file($src)) {
+                Storage::disk('public')->put($destStorageRelative, file_get_contents($src));
+
+                return $destStorageRelative;
+            }
         }
 
+        // Tidak ada berkas sumber: kembalikan path relatif semula agar
+        // perilaku lama tetap terjaga (view punya fallback gambar default).
         return $srcPublicRelative;
+    }
+
+    /**
+     * Bangun daftar kandidat path dengan mencoba ekstensi jpg/jpeg/png.
+     *
+     * Contoh: "img/.../foto_pembina.jpg" juga akan mencoba
+     * "img/.../foto_pembina.jpeg", ".png", dan versi huruf besarnya.
+     *
+     * @return array<int, string>
+     */
+    private function kandidatGambar(string $path): array
+    {
+        $tanpaEkstensi = preg_replace('/\.[a-zA-Z0-9]+$/', '', $path) ?? $path;
+
+        $kandidat = [$path];
+        foreach (['jpg', 'jpeg', 'png'] as $ekstensi) {
+            $kandidat[] = $tanpaEkstensi.'.'.$ekstensi;
+            $kandidat[] = $tanpaEkstensi.'.'.strtoupper($ekstensi);
+        }
+
+        return array_values(array_unique($kandidat));
     }
 
     /**
@@ -39,6 +71,7 @@ class DatabaseSeeder extends Seeder
         if (empty($value)) {
             throw new Exception("Seeder Gagal: Variabel {$key} tidak ditemukan atau kosong di file .env!");
         }
+
         return $value;
     }
 
@@ -49,7 +82,7 @@ class DatabaseSeeder extends Seeder
         // ====================================================================
         // Mengambil nilai APP_ENV dari .env (bisa 'local', 'staging', 'production')
         $environment = app()->environment();
-        $this->command->info("Menjalankan Seeder di Environment: " . strtoupper($environment));
+        $this->command->info('Menjalankan Seeder di Environment: '.strtoupper($environment));
 
         // ====================================================================
         // 2. SEEDER DATA INTI (Dijalankan di semua environment)
@@ -121,9 +154,9 @@ class DatabaseSeeder extends Seeder
         // ====================================================================
         // 3. SEEDER DATA DUMMY (HANYA Dijalankan di Local/Dev)
         // ====================================================================
-        
+
         if ($environment === 'local') {
-            $this->command->info("Environment Local terdeteksi: Melakukan seeding data dummy (Katalog, Berita, Event)...");
+            $this->command->info('Environment Local terdeteksi: Melakukan seeding data dummy (Katalog, Berita, Event)...');
 
             // SEEDER KATALOG DUMMY
             for ($i = 1; $i <= 10; $i++) {
@@ -172,7 +205,7 @@ class DatabaseSeeder extends Seeder
             }
         } else {
             // Jika di Staging atau Production, skip data dummy
-            $this->command->warn("Environment bukan Local: Melewati seeding data dummy untuk menjaga database tetap bersih.");
+            $this->command->warn('Environment bukan Local: Melewati seeding data dummy untuk menjaga database tetap bersih.');
         }
     }
 }

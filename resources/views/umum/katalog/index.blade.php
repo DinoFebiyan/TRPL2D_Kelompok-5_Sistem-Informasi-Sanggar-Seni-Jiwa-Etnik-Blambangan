@@ -354,18 +354,13 @@
         <div class="banner-slideshow-wrapper header-slideshow-container">
             @if(isset($profil) && $profil->headers && $profil->headers->isNotEmpty())
                 @foreach($profil->headers as $index => $headerFoto)
-                    <img src="{{ asset('storage/' . $headerFoto->path) }}" 
-                         alt="Header Sanggar JEB" 
-                         class="{{ $index === 0 ? 'active' : '' }}" 
-                         onerror="this.style.display='none'; document.getElementById('header-fallback').classList.add('active');">
+                    <img src="{{ asset('storage/' . $headerFoto->path) }}"
+                         alt="Header Sanggar JEB"
+                         class="{{ $index === 0 ? 'active' : '' }}"
+                         onerror="this.onerror=null; this.src='{{ asset('img/images-landing-page/banner_katalog.jpeg') }}';">
                 @endforeach
-                <div id="header-fallback" class="banner-error-fallback">
-                    <span style="font-size: 0.85rem; color: rgba(255,255,255,0.5); font-weight: 500;">Gagal Memuat Gambar Banner</span>
-                </div>
             @else
-                <div class="banner-error-fallback active">
-                    <span style="font-size: 0.85rem; color: rgba(255,255,255,0.5); font-weight: 500;">Gagal Memuat Gambar Banner</span>
-                </div>
+                <img src="{{ asset('img/images-landing-page/banner_katalog.jpeg') }}" alt="Header Sanggar JEB" class="active">
             @endif
         </div>
         <div class="banner-overlay-dark"></div>
