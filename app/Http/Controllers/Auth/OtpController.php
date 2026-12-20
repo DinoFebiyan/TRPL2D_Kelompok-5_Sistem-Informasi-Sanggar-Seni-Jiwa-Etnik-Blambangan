@@ -54,6 +54,7 @@ class OtpController extends Controller
 
         // Simpan email di session untuk digunakan di step berikutnya
         session(['otp_email' => $user->email]);
+        session()->forget(['otp_verified', 'otp_attempts']);
 
         return redirect()->route('otp.verify.form')
             ->with('success', 'Kode OTP telah dikirim ke email Anda.');
@@ -93,9 +94,7 @@ class OtpController extends Controller
                 ->withErrors(['otp' => 'User tidak ditemukan.']);
         }
 
-        $otp = Otp::where('user_id', $user->id)
-            ->where('kode', $request->otp)
-            ->first();
+        $otp = Otp::where('user_id', $user->id)->latest('id')->first();
 
         if (! $otp) {
             return back()->withErrors(['otp' => 'Kode OTP tidak valid.']);
@@ -107,8 +106,27 @@ class OtpController extends Controller
             return back()->withErrors(['otp' => 'Kode OTP sudah kadaluarsa. Silakan kirim ulang.']);
         }
 
-        // OTP valid → tandai di session, hapus OTP dari DB
+        // Kode OTP disimpan sebagai hash. Batasi juga jumlah percobaan per
+        // sesi agar 6 digit tidak bisa ditebak dalam satu sesi.
+        if (! Hash::check($request->otp, $otp->kode)) {
+            $percobaan = (int) session('otp_attempts', 0) + 1;
+            session(['otp_attempts' => $percobaan]);
+
+            if ($percobaan >= 5) {
+                $otp->delete();
+                session()->forget(['otp_email', 'otp_verified', 'otp_attempts']);
+
+                return redirect()->route('otp.forgot.form')
+                    ->withErrors(['otp' => 'Terlalu banyak percobaan. Silakan minta kode OTP baru.']);
+            }
+
+            return back()->withErrors(['otp' => 'Kode OTP tidak valid.']);
+        }
+
+        // OTP valid → regenerasi sesi, tandai terverifikasi, hapus OTP dari DB
+        session()->regenerate();
         session(['otp_verified' => true]);
+        session()->forget('otp_attempts');
         $otp->delete();
 
         return redirect()->route('otp.reset.form');
@@ -196,6 +214,8 @@ class OtpController extends Controller
             $message->to($user->email)
                 ->subject('Kode Verifikasi Reset Password – Sanggar Tari JEB');
         });
+
+        session()->forget(['otp_verified', 'otp_attempts']);
 
         return back()->with('success', 'Kode OTP baru telah dikirim ke email Anda.');
     }

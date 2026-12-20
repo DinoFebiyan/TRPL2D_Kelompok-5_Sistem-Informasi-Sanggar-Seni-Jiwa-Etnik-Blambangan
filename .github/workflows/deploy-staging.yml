@@ -64,6 +64,7 @@ jobs:
           key: ${{ secrets.STAGING_SSH_KEY }}
           port: ${{ secrets.STAGING_PORT || 22 }}
           script: |
+            set -e
             cd /var/www/sistem_informasi_Jiwa_Etnik_Blambangan
             
             # Fetch latest repository code (for compose configuration changes)

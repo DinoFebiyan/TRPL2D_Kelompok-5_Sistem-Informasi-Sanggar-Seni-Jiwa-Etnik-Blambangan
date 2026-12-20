@@ -54,4 +54,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(Katalog::class, 'user_id', 'id');
     }
+
+    /**
+     * Jejak aktivitas tetap dibaca walau akun sudah dihapus (user_id NULL).
+     */
+    public function logAktivitas()
+    {
+        return $this->hasMany(LogAktivitas::class, 'user_id', 'id');
+    }
 }

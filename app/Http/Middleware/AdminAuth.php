@@ -17,7 +17,7 @@ class AdminAuth
     {
         $user = auth()->user();
 
-        if (! $user || $user->peran !== 'admin') {
+        if (! $user || $user->status !== 'aktif' || $user->peran !== 'admin') {
             return response()->view('error.akses', ['peran' => 'Admin'], 403);
         }
 

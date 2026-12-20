@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
@@ -52,15 +53,23 @@ class AuthenticatedSessionController extends Controller
             }
         }
 
-        // 2. Ambil kredensial email & password
+        // 2. Batasi percobaan login (BUG-29). LoginRequest::authenticate()
+        //    tidak dipakai agar pesan kustom bahasa Indonesia tetap terjaga.
+        $request->ensureIsNotRateLimited();
+
+        // 3. Ambil kredensial email & password
         $credentials = $request->only('email', 'password');
 
         // 4. Coba Autentikasi Manual dengan Pesan Kustom Bahasa Indonesia
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            RateLimiter::hit($request->throttleKey());
+
             return back()->withErrors([
                 'email' => 'Email atau password Anda salah.',
             ])->onlyInput('email');
         }
+
+        RateLimiter::clear($request->throttleKey());
 
         // 5. Cek Status Akun setelah Autentikasi Berhasil
         $user = Auth::user();

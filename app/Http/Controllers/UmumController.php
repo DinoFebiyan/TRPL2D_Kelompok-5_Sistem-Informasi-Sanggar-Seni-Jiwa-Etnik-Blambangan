@@ -217,9 +217,27 @@ class UmumController extends Controller
     public function galeriDetail($id)
     {
         $profil = ProfilSanggar::with('headers')->first();
-        $galeriUtama = Galeri::with(['event', 'katalog', 'berita'])->findOrFail($id);
 
-        $galeriLainnya = Galeri::where('id', '!=', $id)
+        // Detail harus memakai aturan eksklusi yang sama dengan daftar
+        // (BUG-90). Berita tidak tayang tidak boleh ikut terbaca.
+        $kategoriPengecualian = ['logo', 'pembina', 'profil', 'header', 'admin'];
+        $query = Galeri::whereNotIn(\DB::raw('LOWER(kategori)'), $kategoriPengecualian)
+            ->where(function ($q) use ($kategoriPengecualian) {
+                foreach ($kategoriPengecualian as $keyword) {
+                    $q->where(\DB::raw('LOWER(path)'), 'not like', '%'.$keyword.'%');
+                }
+            });
+
+        $galeriUtama = (clone $query)
+            ->with([
+                'event',
+                'katalog',
+                'berita' => fn ($q) => $q->where('status', 'tayang'),
+            ])
+            ->findOrFail($id);
+
+        $galeriLainnya = (clone $query)
+            ->where('id', '!=', $id)
             ->where('kategori', $galeriUtama->kategori)
             ->inRandomOrder()
             ->take(4)

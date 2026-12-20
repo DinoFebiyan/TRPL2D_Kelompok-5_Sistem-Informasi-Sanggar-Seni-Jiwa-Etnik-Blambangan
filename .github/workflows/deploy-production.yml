@@ -64,12 +64,17 @@ jobs:
           key: ${{ secrets.PROD_SSH_KEY }}
           port: ${{ secrets.PROD_PORT || 22 }}
           script: |
+            set -e
             cd /var/www/sistem_informasi_Jiwa_Etnik_Blambangan
             
             # Fetch latest repository code
             git fetch origin
             git checkout main
             git pull origin main
+
+            # Compose membaca ${DB_*} dari .env di root proyek (bukan dari
+            # env_file). Samakan dengan kredensial produksi sebelum compose.
+            cp -f .env.production .env
             
             # Log in to GHCR on the host
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin

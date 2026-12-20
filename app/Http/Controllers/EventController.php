@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\FileTransaksiHelper;
 use App\Helpers\SanitizeHelper;
 use App\Helpers\UploadHelper;
 use App\Models\Event;
@@ -149,7 +150,7 @@ class EventController extends Controller
 
         // BUG-03: keep the event row, its poster entries and the audit log
         // atomic. If watermark processing fails, none of them are persisted.
-        $event = DB::transaction(function () use ($request) {
+        $event = FileTransaksiHelper::jalankan(function (array &$fileBaru) use ($request) {
             $event = Event::create([
                 'nama' => $request->nama,
                 'deskripsi' => $request->deskripsi ?? '-',
@@ -164,6 +165,7 @@ class EventController extends Controller
             if ($request->hasFile('foto')) {
                 foreach ($request->file('foto') as $file) {
                     $path = $this->simpanDenganWatermark($file);
+                    $fileBaru[] = $path;
 
                     Galeri::create([
                         'sumber_id' => $event->id,
@@ -209,6 +211,7 @@ class EventController extends Controller
     public function edit($id)
     {
         $event = Event::with('galeri')->findOrFail($id);
+        $this->authorize('update', $event);
 
         return view('kelola.event.update', compact('event'));
     }
@@ -219,6 +222,7 @@ class EventController extends Controller
     public function update(Request $request, $id)
     {
         $event = Event::findOrFail($id);
+        $this->authorize('update', $event);
 
         $request->validate([
             'nama' => 'required|string|max:255',
@@ -243,8 +247,9 @@ class EventController extends Controller
             }
         }
 
-        // BUG-03: make the update, poster changes and log entry atomic.
-        DB::transaction(function () use ($request, $event) {
+        // Perubahan event, poster dan log dibuat atomik. Penghapusan berkas
+        // fisik ditunda sampai commit berhasil (BUG-92).
+        FileTransaksiHelper::jalankan(function (array &$fileBaru, array &$fileHapus) use ($request, $event) {
             $event->update([
                 'nama' => $request->nama,
                 'deskripsi' => $request->deskripsi ?? $event->deskripsi,
@@ -262,16 +267,7 @@ class EventController extends Controller
                         ->find($fotoId);
 
                     if ($fotoLama) {
-                        if (Storage::disk('public')->exists($fotoLama->path)) {
-                            Storage::disk('public')->delete($fotoLama->path);
-                        }
-                    
-                        // Opsional: Hapus juga file aslinya jika ingin menghemat ruang server
-                        // $pathAsli = str_replace('watermark', 'asli', $fotoLama->path);
-                        // if (Storage::disk('public')->exists($pathAsli)) {
-                        //     Storage::disk('public')->delete($pathAsli);
-                        // }
-
+                        $fileHapus[] = $fotoLama->path;
                         $fotoLama->delete();
                     }
                 }
@@ -279,8 +275,8 @@ class EventController extends Controller
 
             if ($request->hasFile('foto')) {
                 foreach ($request->file('foto') as $file) {
-                    // Menggunakan fungsi pembuat watermark
                     $path = $this->simpanDenganWatermark($file);
+                    $fileBaru[] = $path;
 
                     Galeri::create([
                         'sumber_id' => $event->id,
@@ -316,6 +312,7 @@ class EventController extends Controller
     public function destroy($id)
     {
         $event = Event::with('galeri')->findOrFail($id);
+        $this->authorize('delete', $event);
         $namaEvent = $event->nama;
 
         foreach ($event->galeri as $foto) {

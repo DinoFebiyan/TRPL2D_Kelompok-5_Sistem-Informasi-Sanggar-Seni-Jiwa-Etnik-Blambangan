@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\OtpController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\BeritaController;
 use App\Http\Controllers\DashboardAdminController;
 use App\Http\Controllers\DashboardSuperadminController;
@@ -34,17 +35,8 @@ Route::get('/sitemap.xml', [SitemapController::class, 'index']);
 // =========================================================================
 // 2. AUTH & REDIRECTION ROLE
 // =========================================================================
-Route::get('/dashboard', function () {
-    $user = auth()->user();
-
-    if ($user->peran === 'superadmin') {
-        return redirect()->route('superadmin.dashboard');
-    } elseif ($user->peran === 'admin') {
-        return redirect()->route('admin.dashboard');
-    }
-
-    return abort(403, 'Akses peran tidak sah.');
-})->middleware(['auth'])->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth'])->name('dashboard');
 
 // =========================================================================
 // LUPA PASSWORD VIA OTP
@@ -55,8 +47,9 @@ Route::middleware('guest')->group(function () {
     Route::get('/auth/forgot-password', [OtpController::class, 'showForgotForm'])
         ->name('otp.forgot.form');
 
-    // Step 2 – Proses kirim OTP ke email
+    // Step 2 – Proses kirim OTP ke email (dibatasi untuk mencegah email bombing)
     Route::post('/auth/forgot-password', [OtpController::class, 'sendOtp'])
+        ->middleware('throttle:5,1')
         ->name('otp.send');
 
     // Step 3 – Tampilkan form verifikasi OTP
@@ -65,6 +58,7 @@ Route::middleware('guest')->group(function () {
 
     // Step 4 – Proses verifikasi kode OTP
     Route::post('/auth/verifikasi-otp', [OtpController::class, 'verifyOtp'])
+        ->middleware('throttle:5,1')
         ->name('otp.verify');
 
     // Step 5 – Tampilkan form reset password baru
@@ -77,6 +71,7 @@ Route::middleware('guest')->group(function () {
 
     // Bonus – Kirim ulang OTP
     Route::post('/auth/resend-otp', [OtpController::class, 'resendOtp'])
+        ->middleware('throttle:5,1')
         ->name('otp.resend');
 });
 
@@ -135,17 +130,11 @@ Route::prefix('admin')->middleware(['admin.auth'])->group(function () {
 // =========================================================================
 // ERROR POPUP ROUTES (bisa diakses tanpa login)
 // =========================================================================
-Route::get('/error/akses', function () {
-    return view('error.akses');
-})->name('error.akses');
+Route::view('/error/akses', 'error.akses')->name('error.akses');
 
-Route::get('/error/server', function () {
-    return view('error.server');
-})->name('error.server');
+Route::view('/error/server', 'error.server')->name('error.server');
 
-Route::get('/error/path', function () {
-    return view('error.path');
-})->name('error.path');
+Route::view('/error/path', 'error.path')->name('error.path');
 
 // =========================================================================
 // 4. ROUTE UNTUK SUPER ADMIN
@@ -232,9 +221,12 @@ Route::prefix('superadmin')->middleware(['superadmin.auth'])->group(function () 
 // BAWAAN BREEZE (JANGAN DIHAPUS)
 // =========================================================================
 Route::middleware(['auth'])->group(function () {
-    Route::get('/profil/edit', [ProfilController::class, 'edit'])->name('profil.edit');
-    Route::patch('/profil/edit', [ProfilController::class, 'update'])->name('profil.update');
-    Route::delete('/profil/edit', [ProfilController::class, 'destroy'])->name('profil.destroy');
+    // Alias profil ke controller profil akun sendiri. Sebelumnya rute ini
+    // menunjuk ProfilController (konten profil sanggar) sehingga pengguna
+    // bisa mengubah profil sanggar lewat /profil/edit dan destroy() 500.
+    Route::get('/profil/edit', [ProfileController::class, 'edit'])->name('profil.edit');
+    Route::patch('/profil/edit', [ProfileController::class, 'update'])->name('profil.update');
+    Route::delete('/profil/edit', [ProfileController::class, 'destroy'])->name('profil.destroy');
 
     // Profil akun pengguna (Breeze)
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -243,11 +235,8 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('/upload-gambar-berita', [BeritaController::class, 'uploadGambar'])->name('berita.upload-gambar');
     Route::post('/generate-ai-berita', [BeritaController::class, 'generateAiBerita'])->name('generate.ai.berita');
-    Route::get('/cek-gemini-model', function () {
-        $apiKey = config('services.gemini.key');
-        $response = \Illuminate\Support\Facades\Http::get("https://generativelanguage.googleapis.com/v1beta/models?key={$apiKey}");
-        return $response->json();
-    });
+    Route::get('/cek-gemini-model', [BeritaController::class, 'cekGeminiModel'])
+        ->middleware('throttle:6,1');
 });
 
 require __DIR__ . '/auth.php';

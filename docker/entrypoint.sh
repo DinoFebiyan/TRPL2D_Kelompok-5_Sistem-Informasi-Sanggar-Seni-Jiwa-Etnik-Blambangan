@@ -131,7 +131,12 @@ if [ "${_ROLE}" != "queue" ]; then
     else
         echo "[5/5] Caching config, routes, views (${_ENV})..."
         php artisan config:cache
-        php artisan route:cache
+        # Jangan sampai route:cache menggagalkan boot container bila ada
+        # route yang tidak bisa diserialisasi (mis. closure).
+        php artisan route:cache || {
+            echo "[5/5] route:cache dilewati — route tidak dapat diserialisasi."
+            php artisan route:clear || true
+        }
         php artisan view:cache
         php artisan event:cache
     fi

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\FileTransaksiHelper;
 use App\Helpers\UploadHelper;
 use App\Models\Galeri;
 use App\Models\LogAktivitas;
@@ -92,22 +93,7 @@ class PengaturanSistemController extends Controller
             'hapus_header.*' => 'exists:galeri,id',
         ]);
 
-        // Hapus Header lama yang ditandai
-        if ($request->filled('hapus_header')) {
-            foreach ($request->hapus_header as $fotoId) {
-                $fotoLama = Galeri::where('kategori', 'header')
-                    ->whereIn('sumber_id', [$profil->id, $sistem->id])
-                    ->find($fotoId);
-                if ($fotoLama) {
-                    if (Storage::disk('public')->exists($fotoLama->path)) {
-                        Storage::disk('public')->delete($fotoLama->path);
-                    }
-                    $fotoLama->delete();
-                }
-            }
-        }
-
-        // REMEDIASI: Menambahkan proteksi validasi MIME riil pada file upload header yang sebelumnya terlewat
+        // Validasi MIME dilakukan SEBELUM penghapusan (BUG-88).
         if ($request->hasFile('header_files')) {
             foreach ($request->file('header_files') as $file) {
                 if (! UploadHelper::isImageMimeValid($file)) {
@@ -116,35 +102,52 @@ class PengaturanSistemController extends Controller
             }
         }
 
-        // Upload Header Baru
-        if ($request->hasFile('header_files')) {
-            foreach ($request->file('header_files') as $file) {
-                $path = $file->store('header', 'public');
-                Galeri::create([
-                    'sumber_id' => $profil->id,
-                    'path' => $path,
-                    'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
-                    'kategori' => 'header',
-                    'is_watermark' => false,
+        FileTransaksiHelper::jalankan(function (array &$fileBaru, array &$fileHapus) use ($request, $profil, $sistem) {
+            // Hapus header lama — berkas dihapus hanya jika transaksi berhasil.
+            if ($request->filled('hapus_header')) {
+                foreach ($request->hapus_header as $fotoId) {
+                    $fotoLama = Galeri::where('kategori', 'header')
+                        ->whereIn('sumber_id', [$profil->id, $sistem->id])
+                        ->find($fotoId);
+                    if ($fotoLama) {
+                        $fileHapus[] = $fotoLama->path;
+                        $fotoLama->delete();
+                    }
+                }
+            }
+
+            // Upload Header Baru
+            if ($request->hasFile('header_files')) {
+                foreach ($request->file('header_files') as $file) {
+                    $path = $file->store('header', 'public');
+                    $fileBaru[] = $path;
+
+                    Galeri::create([
+                        'sumber_id' => $profil->id,
+                        'path' => $path,
+                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                        'kategori' => 'header',
+                        'is_watermark' => false,
+                    ]);
+                }
+            }
+
+            $sistem->update([
+                'link_maps' => $request->link_maps,
+                'link_wa' => $request->link_wa,
+                'link_email' => $request->link_email,
+                'link_instagram' => $request->link_instagram,
+                'link_tiktok' => $request->link_tiktok,
+            ]);
+
+            if (class_exists('App\Models\LogAktivitas')) {
+                LogAktivitas::create([
+                    'user_id' => auth()->id(),
+                    'aktivitas' => 'Memperbarui konfigurasi media sosial, kontak, dan slider header sistem.',
+                    'waktu' => now(),
                 ]);
             }
-        }
-
-        $sistem->update([
-            'link_maps' => $request->link_maps,
-            'link_wa' => $request->link_wa,
-            'link_email' => $request->link_email,
-            'link_instagram' => $request->link_instagram,
-            'link_tiktok' => $request->link_tiktok,
-        ]);
-
-        if (class_exists('App\Models\LogAktivitas')) {
-            LogAktivitas::create([
-                'user_id' => auth()->id(),
-                'aktivitas' => 'Memperbarui konfigurasi media sosial, kontak, dan slider header sistem.',
-                'waktu' => now(),
-            ]);
-        }
+        });
 
         return redirect()->route('superadmin.pengaturan-sistem.index')->with('success', 'Konfigurasi integrasi sistem berhasil disimpan.');
     }

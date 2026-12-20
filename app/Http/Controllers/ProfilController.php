@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\FileTransaksiHelper;
 use App\Helpers\SanitizeHelper;
 use App\Helpers\UploadHelper;
 use App\Models\Galeri;
@@ -148,94 +149,93 @@ class ProfilController extends Controller
             }
         }
 
-        // Simpan Logo
-        if ($request->hasFile('logo')) {
-            $fileLogo = $request->file('logo');
-            $pathLogo = $fileLogo->store('galeri', 'public');
-            if ($profil->logo_id) {
-                $galeriLogoLama = Galeri::find($profil->logo_id);
+        FileTransaksiHelper::jalankan(function (array &$fileBaru, array &$fileHapus) use ($request, $profil) {
+            // Simpan Logo
+            if ($request->hasFile('logo')) {
+                $fileLogo = $request->file('logo');
+                $pathLogo = $fileLogo->store('galeri', 'public');
+                $fileBaru[] = $pathLogo;
+
+                $galeriLogoLama = $profil->logo_id ? Galeri::find($profil->logo_id) : null;
                 if ($galeriLogoLama) {
-                    if ($galeriLogoLama->path) {
-                        Storage::disk('public')->delete($galeriLogoLama->path);
-                    }
+                    $fileHapus[] = $galeriLogoLama->path;
                     $galeriLogoLama->update([
                         'path' => $pathLogo,
                         'nama_file' => $fileLogo->getClientOriginalName(),
                         'kategori' => 'logo',
                     ]);
+                } else {
+                    $galeriLogoBaru = Galeri::create([
+                        'sumber_id' => $profil->id,
+                        'path' => $pathLogo,
+                        'nama_file' => $fileLogo->getClientOriginalName(),
+                        'kategori' => 'logo',
+                        'is_watermark' => false,
+                    ]);
+                    $profil->logo_id = $galeriLogoBaru->id;
                 }
-            } else {
-                $galeriLogoBaru = Galeri::create([
-                    'sumber_id' => $profil->id,
-                    'path' => $pathLogo,
-                    'nama_file' => $fileLogo->getClientOriginalName(),
-                    'kategori' => 'logo',
-                    'is_watermark' => false,
-                ]);
-                $profil->logo_id = $galeriLogoBaru->id;
             }
-        }
 
-        // Simpan Foto Pembina
-        if ($request->hasFile('foto_pembina')) {
-            $filePembina = $request->file('foto_pembina');
-            $pathPembina = $filePembina->store('galeri', 'public');
-            if ($profil->foto_pembina_id) {
-                $galeriPembinaLama = Galeri::find($profil->foto_pembina_id);
+            // Simpan Foto Pembina
+            if ($request->hasFile('foto_pembina')) {
+                $filePembina = $request->file('foto_pembina');
+                $pathPembina = $filePembina->store('galeri', 'public');
+                $fileBaru[] = $pathPembina;
+
+                $galeriPembinaLama = $profil->foto_pembina_id ? Galeri::find($profil->foto_pembina_id) : null;
                 if ($galeriPembinaLama) {
-                    if ($galeriPembinaLama->path) {
-                        Storage::disk('public')->delete($galeriPembinaLama->path);
-                    }
+                    $fileHapus[] = $galeriPembinaLama->path;
                     $galeriPembinaLama->update([
                         'path' => $pathPembina,
                         'nama_file' => $filePembina->getClientOriginalName(),
                         'kategori' => 'pembina',
                     ]);
+                } else {
+                    $galeriPembinaBaru = Galeri::create([
+                        'sumber_id' => $profil->id,
+                        'path' => $pathPembina,
+                        'nama_file' => $filePembina->getClientOriginalName(),
+                        'kategori' => 'pembina',
+                        'is_watermark' => false,
+                    ]);
+                    $profil->foto_pembina_id = $galeriPembinaBaru->id;
                 }
-            } else {
-                $galeriPembinaBaru = Galeri::create([
-                    'sumber_id' => $profil->id,
-                    'path' => $pathPembina,
-                    'nama_file' => $filePembina->getClientOriginalName(),
-                    'kategori' => 'pembina',
-                    'is_watermark' => false,
-                ]);
-                $profil->foto_pembina_id = $galeriPembinaBaru->id;
             }
-        }
 
-        // ✅ TAMBAHAN: Simpan Header Files (Multi-Upload)
-        if ($request->hasFile('header_files')) {
-            foreach ($request->file('header_files') as $file) {
-                $path = $file->store('header', 'public');
-                $berwatermark = UploadHelper::tambahWatermark(Storage::disk('public')->path($path));
+            // Simpan Header Files (Multi-Upload)
+            if ($request->hasFile('header_files')) {
+                foreach ($request->file('header_files') as $file) {
+                    $path = $file->store('header', 'public');
+                    $fileBaru[] = $path;
+                    $berwatermark = UploadHelper::tambahWatermark(Storage::disk('public')->path($path));
 
-                Galeri::create([
-                    'sumber_id' => $profil->id,
-                    'path' => $path,
-                    'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
-                    'kategori' => 'header',
-                    'is_watermark' => $berwatermark,
-                ]);
+                    Galeri::create([
+                        'sumber_id' => $profil->id,
+                        'path' => $path,
+                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                        'kategori' => 'header',
+                        'is_watermark' => $berwatermark,
+                    ]);
+                }
             }
-        }
 
-        // Update data teks yang sudah disanitasi
-        $profil->update([
-            'deskripsi' => $request->deskripsi,
-            'visi' => $request->visi,
-            'misi' => $request->misi,
-            'sejarah' => $request->sejarah,
-            'sambutan_pembina' => $request->sambutan_pembina,
-        ]);
-
-        if (class_exists('App\Models\LogAktivitas')) {
-            LogAktivitas::create([
-                'user_id' => auth()->id(),
-                'aktivitas' => 'Memperbarui profil sanggar',
-                'waktu' => now(),
+            // Update data teks yang sudah disanitasi
+            $profil->update([
+                'deskripsi' => $request->deskripsi,
+                'visi' => $request->visi,
+                'misi' => $request->misi,
+                'sejarah' => $request->sejarah,
+                'sambutan_pembina' => $request->sambutan_pembina,
             ]);
-        }
+
+            if (class_exists('App\Models\LogAktivitas')) {
+                LogAktivitas::create([
+                    'user_id' => auth()->id(),
+                    'aktivitas' => 'Memperbarui profil sanggar',
+                    'waktu' => now(),
+                ]);
+            }
+        });
 
         $role = auth()->user()->peran;
         $routeName = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
@@ -318,7 +318,7 @@ class ProfilController extends Controller
 
     public function editPengurus(string $id)
     {
-        $pengurus = Personel::with(['galeri' => function ($q) {
+        $pengurus = Personel::where('peran', 'pengurus')->with(['galeri' => function ($q) {
             $q->where('kategori', 'profil');
         }])->findOrFail($id);
 
@@ -327,7 +327,7 @@ class ProfilController extends Controller
 
     public function updatePengurus(Request $request, string $id)
     {
-        $pengurus = Personel::findOrFail($id);
+        $pengurus = Personel::where('peran', 'pengurus')->findOrFail($id);
 
         $request->validate([
             'nia' => 'required|string|max:255',
@@ -401,7 +401,7 @@ class ProfilController extends Controller
 
     public function hapusPengurus(string $id)
     {
-        $pengurus = Personel::findOrFail($id);
+        $pengurus = Personel::where('peran', 'pengurus')->findOrFail($id);
         foreach ($pengurus->galeri as $foto) {
             if (Storage::disk('public')->exists($foto->path)) {
                 Storage::disk('public')->delete($foto->path);
@@ -485,7 +485,7 @@ class ProfilController extends Controller
 
     public function editPelatih(string $id)
     {
-        $pelatih = Personel::with(['galeri' => function ($q) {
+        $pelatih = Personel::where('peran', 'pelatih')->with(['galeri' => function ($q) {
             $q->where('kategori', 'profil');
         }])->findOrFail($id);
 
@@ -494,7 +494,7 @@ class ProfilController extends Controller
 
     public function updatePelatih(Request $request, string $id)
     {
-        $pelatih = Personel::findOrFail($id);
+        $pelatih = Personel::where('peran', 'pelatih')->findOrFail($id);
 
         $request->validate([
             'nia' => 'required|string|max:255',
@@ -570,7 +570,7 @@ class ProfilController extends Controller
 
     public function hapusPelatih(string $id)
     {
-        $pelatih = Personel::findOrFail($id);
+        $pelatih = Personel::where('peran', 'pelatih')->findOrFail($id);
         foreach ($pelatih->galeri as $foto) {
             if (Storage::disk('public')->exists($foto->path)) {
                 Storage::disk('public')->delete($foto->path);
@@ -666,7 +666,7 @@ class ProfilController extends Controller
 
     public function editAnggota(string $id)
     {
-        $anggota = Personel::with(['galeri' => function ($q) {
+        $anggota = Personel::where('peran', 'anggota')->with(['galeri' => function ($q) {
             $q->where('kategori', 'profil');
         }])->findOrFail($id);
 
@@ -675,7 +675,7 @@ class ProfilController extends Controller
 
     public function updateAnggota(Request $request, string $id)
     {
-        $anggota = Personel::findOrFail($id);
+        $anggota = Personel::where('peran', 'anggota')->findOrFail($id);
 
         $request->validate([
             'nia' => 'required|string|max:255',
@@ -755,7 +755,7 @@ class ProfilController extends Controller
 
     public function hapusAnggota(string $id)
     {
-        $anggota = Personel::findOrFail($id);
+        $anggota = Personel::where('peran', 'anggota')->findOrFail($id);
         $namaAnggota = $anggota->nama;
 
         foreach ($anggota->galeri as $foto) {

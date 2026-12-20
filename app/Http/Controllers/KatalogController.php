@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\FileTransaksiHelper;
 use App\Helpers\SanitizeHelper;
 use App\Helpers\UploadHelper;
 use App\Models\Galeri;
@@ -136,39 +137,42 @@ class KatalogController extends Controller
             }
         }
 
-        // 2. Simpan informasi teks produk utama ke database
-        $katalog = Katalog::create([
-            'nama_katalog' => $request->nama_katalog,
-            'kategori' => $request->kategori,
-            'stok' => $request->stok,
-            'deskripsi' => $request->deskripsi,
-            'status' => $request->status,
-            'user_id' => Auth::id(),
-        ]);
+        $katalog = FileTransaksiHelper::jalankan(function (array &$fileBaru) use ($request) {
+            // 2. Simpan informasi teks produk utama ke database
+            $katalog = Katalog::create([
+                'nama_katalog' => $request->nama_katalog,
+                'kategori' => $request->kategori,
+                'stok' => $request->stok,
+                'deskripsi' => $request->deskripsi,
+                'status' => $request->status,
+                'user_id' => Auth::id(),
+            ]);
 
-        // 3. LOGIKA MULTI-UPLOAD: Menyimpan tumpukan foto fisik produk ke dalam folder storage
-        if ($request->hasFile('foto')) {
-            foreach ($request->file('foto') as $file) {
+            // 3. LOGIKA MULTI-UPLOAD: Menyimpan tumpukan foto fisik produk
+            if ($request->hasFile('foto')) {
+                foreach ($request->file('foto') as $file) {
+                    $path = $this->simpanDenganWatermark($file);
+                    $fileBaru[] = $path;
 
-                // File biner asli disimpan ke: public/storage/katalog/
-                $path = $this->simpanDenganWatermark($file);
-
-                Galeri::create([
-                    'sumber_id' => $katalog->id,
-                    'path' => $path,
-                    'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
-                    'kategori' => 'katalog',
-                    'is_watermark' => true,
-                ]);
+                    Galeri::create([
+                        'sumber_id' => $katalog->id,
+                        'path' => $path,
+                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                        'kategori' => 'katalog',
+                        'is_watermark' => true,
+                    ]);
+                }
             }
-        }
 
-        // 4. Catat riwayat penambahan barang ke Log Aktivitas
-        LogAktivitas::create([
-            'user_id' => Auth::id(),
-            'aktivitas' => 'Menambahkan katalog produk baru: '.$request->nama_katalog,
-            'waktu' => now(),
-        ]);
+            // 4. Catat riwayat penambahan barang ke Log Aktivitas
+            LogAktivitas::create([
+                'user_id' => Auth::id(),
+                'aktivitas' => 'Menambahkan katalog produk baru: '.$request->nama_katalog,
+                'waktu' => now(),
+            ]);
+
+            return $katalog;
+        });
 
         return redirect()->route('superadmin.kelola-katalog')->with('success', 'Katalog berhasil ditambahkan dengan multi-foto.');
     }
@@ -187,6 +191,7 @@ class KatalogController extends Controller
     public function edit($id)
     {
         $katalog = Katalog::with('galeri')->findOrFail($id);
+        $this->authorize('update', $katalog);
 
         return view('kelola.katalog.update', compact('katalog'));
     }
@@ -197,6 +202,7 @@ class KatalogController extends Controller
     public function update(Request $request, $id)
     {
         $katalog = Katalog::findOrFail($id);
+        $this->authorize('update', $katalog);
 
         $request->validate([
             'nama_katalog' => 'required|string|max:255',
@@ -219,53 +225,53 @@ class KatalogController extends Controller
                 }
             }
         }
-        // 1. Perbarui teks data utama katalog
-        $katalog->update([
-            'nama_katalog' => $request->nama_katalog,
-            'kategori' => $request->kategori,
-            'stok' => $request->stok,
-            'deskripsi' => $request->deskripsi,
-            'status' => $request->status,
-        ]);
+        FileTransaksiHelper::jalankan(function (array &$fileBaru, array &$fileHapus) use ($request, $katalog) {
+            // 1. Perbarui teks data utama katalog
+            $katalog->update([
+                'nama_katalog' => $request->nama_katalog,
+                'kategori' => $request->kategori,
+                'stok' => $request->stok,
+                'deskripsi' => $request->deskripsi,
+                'status' => $request->status,
+            ]);
 
-        // 2. LOGIKA SELEKTIF HAPUS FOTO: Memproses pembuangan gambar lama yang ditandai pengguna
-        if ($request->filled('hapus_foto')) {
-            foreach ($request->hapus_foto as $fotoId) {
-                $fotoLama = Galeri::where('sumber_id', $katalog->id)
-                    ->where('kategori', 'katalog')
-                    ->find($fotoId);
+            // 2. Hapus foto lama (berkas dihapus setelah commit)
+            if ($request->filled('hapus_foto')) {
+                foreach ($request->hapus_foto as $fotoId) {
+                    $fotoLama = Galeri::where('sumber_id', $katalog->id)
+                        ->where('kategori', 'katalog')
+                        ->find($fotoId);
 
-                if ($fotoLama) {
-                    // Singkirkan berkas dari folder public/storage/katalog/
-                    if (Storage::disk('public')->exists($fotoLama->path)) {
-                        Storage::disk('public')->delete($fotoLama->path);
+                    if ($fotoLama) {
+                        $fileHapus[] = $fotoLama->path;
+                        $fotoLama->delete();
                     }
-                    $fotoLama->delete();
                 }
             }
-        }
 
-        // 3. Tambahkan beberapa foto produk baru jika ada berkas yang masuk
-        if ($request->hasFile('foto')) {
-            foreach ($request->file('foto') as $file) {
-                $path = $this->simpanDenganWatermark($file);
+            // 3. Tambahkan foto produk baru
+            if ($request->hasFile('foto')) {
+                foreach ($request->file('foto') as $file) {
+                    $path = $this->simpanDenganWatermark($file);
+                    $fileBaru[] = $path;
 
-                Galeri::create([
-                    'sumber_id' => $katalog->id,
-                    'path' => $path,
-                    'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
-                    'kategori' => 'katalog',
-                    'is_watermark' => true,
-                ]);
+                    Galeri::create([
+                        'sumber_id' => $katalog->id,
+                        'path' => $path,
+                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                        'kategori' => 'katalog',
+                        'is_watermark' => true,
+                    ]);
+                }
             }
-        }
 
-        // 4. Catat riwayat perubahan ke tabel Log Audit Trail
-        LogAktivitas::create([
-            'user_id' => Auth::id(),
-            'aktivitas' => 'Memperbarui data katalog produk: '.$katalog->nama_katalog,
-            'waktu' => now(),
-        ]);
+            // 4. Catat riwayat perubahan ke tabel Log Audit Trail
+            LogAktivitas::create([
+                'user_id' => Auth::id(),
+                'aktivitas' => 'Memperbarui data katalog produk: '.$katalog->nama_katalog,
+                'waktu' => now(),
+            ]);
+        });
 
         return redirect()->route('superadmin.kelola-katalog')->with('success', 'Katalog berhasil diperbarui.');
     }
@@ -276,6 +282,7 @@ class KatalogController extends Controller
     public function destroy($id)
     {
         $katalog = Katalog::with('galeri')->findOrFail($id);
+        $this->authorize('delete', $katalog);
         $namaKatalog = $katalog->nama_katalog;
 
         // 1. Sapu bersih seluruh berkas fisik gambar di folder lokal komputer sebelum baris record dihapus

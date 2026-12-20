@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\FileTransaksiHelper;
 use App\Helpers\SanitizeHelper;
 use App\Helpers\UploadHelper;
 use App\Models\Berita;
@@ -162,33 +163,38 @@ class BeritaController extends Controller
             }
         }
 
-        $berita = Berita::create([
-            'judul' => $request->judul,
-            'isi_berita' => $request->isi,
-            'jenis_berita' => $request->jenis_berita,
-            'status' => $request->status,
-            'user_id' => auth()->id(),
-        ]);
+        $berita = FileTransaksiHelper::jalankan(function (array &$fileBaru) use ($request) {
+            $berita = Berita::create([
+                'judul' => $request->judul,
+                'isi_berita' => $request->isi,
+                'jenis_berita' => $request->jenis_berita,
+                'status' => $request->status,
+                'user_id' => auth()->id(),
+            ]);
 
-        if ($request->hasFile('foto')) {
-            foreach ($request->file('foto') as $file) {
-                $path = $this->simpanDenganWatermark($file);
+            if ($request->hasFile('foto')) {
+                foreach ($request->file('foto') as $file) {
+                    $path = $this->simpanDenganWatermark($file);
+                    $fileBaru[] = $path;
 
-                Galeri::create([
-                    'sumber_id' => $berita->id,
-                    'path' => $path,
-                    'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
-                    'kategori' => 'berita',
-                    'is_watermark' => true,
-                ]);
+                    Galeri::create([
+                        'sumber_id' => $berita->id,
+                        'path' => $path,
+                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                        'kategori' => 'berita',
+                        'is_watermark' => true,
+                    ]);
+                }
             }
-        }
 
-        LogAktivitas::create([
-            'user_id' => auth()->id(),
-            'aktivitas' => 'Menambahkan berita baru: '.$request->judul,
-            'waktu' => now(),
-        ]);
+            LogAktivitas::create([
+                'user_id' => auth()->id(),
+                'aktivitas' => 'Menambahkan berita baru: '.$request->judul,
+                'waktu' => now(),
+            ]);
+
+            return $berita;
+        });
 
         $role = auth()->user()->peran;
 
@@ -215,6 +221,7 @@ class BeritaController extends Controller
     public function edit(string $id)
     {
         $berita = Berita::with('galeri')->findOrFail($id);
+        $this->authorize('update', $berita);
 
         return view('kelola.berita.update', compact('berita'));
     }
@@ -225,6 +232,7 @@ class BeritaController extends Controller
     public function update(Request $request, string $id)
     {
         $berita = Berita::findOrFail($id);
+        $this->authorize('update', $berita);
 
         $request->validate([
             'judul' => 'required|string|max:255',
@@ -249,47 +257,48 @@ class BeritaController extends Controller
             }
         }
 
-        $berita->update([
-            'judul' => $request->judul,
-            'isi_berita' => $request->isi,
-            'jenis_berita' => $request->jenis_berita,
-            'status' => $request->status,
-        ]);
+        FileTransaksiHelper::jalankan(function (array &$fileBaru, array &$fileHapus) use ($request, $berita) {
+            $berita->update([
+                'judul' => $request->judul,
+                'isi_berita' => $request->isi,
+                'jenis_berita' => $request->jenis_berita,
+                'status' => $request->status,
+            ]);
 
-        if ($request->filled('hapus_foto')) {
-            foreach ($request->hapus_foto as $fotoId) {
-                $fotoLama = Galeri::where('sumber_id', $berita->id)
-                    ->where('kategori', 'berita')
-                    ->find($fotoId);
+            if ($request->filled('hapus_foto')) {
+                foreach ($request->hapus_foto as $fotoId) {
+                    $fotoLama = Galeri::where('sumber_id', $berita->id)
+                        ->where('kategori', 'berita')
+                        ->find($fotoId);
 
-                if ($fotoLama) {
-                    if (Storage::disk('public')->exists($fotoLama->path)) {
-                        Storage::disk('public')->delete($fotoLama->path);
+                    if ($fotoLama) {
+                        $fileHapus[] = $fotoLama->path;
+                        $fotoLama->delete();
                     }
-                    $fotoLama->delete();
                 }
             }
-        }
 
-        if ($request->hasFile('foto')) {
-            foreach ($request->file('foto') as $file) {
-                $path = $this->simpanDenganWatermark($file);
+            if ($request->hasFile('foto')) {
+                foreach ($request->file('foto') as $file) {
+                    $path = $this->simpanDenganWatermark($file);
+                    $fileBaru[] = $path;
 
-                Galeri::create([
-                    'sumber_id' => $berita->id,
-                    'path' => $path,
-                    'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
-                    'kategori' => 'berita',
-                    'is_watermark' => true,
-                ]);
+                    Galeri::create([
+                        'sumber_id' => $berita->id,
+                        'path' => $path,
+                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                        'kategori' => 'berita',
+                        'is_watermark' => true,
+                    ]);
+                }
             }
-        }
 
-        LogAktivitas::create([
-            'user_id' => auth()->id(),
-            'aktivitas' => 'Memperbarui data berita: '.$berita->judul,
-            'waktu' => now(),
-        ]);
+            LogAktivitas::create([
+                'user_id' => auth()->id(),
+                'aktivitas' => 'Memperbarui data berita: '.$berita->judul,
+                'waktu' => now(),
+            ]);
+        });
 
         $role = auth()->user()->peran;
 
@@ -303,13 +312,29 @@ class BeritaController extends Controller
     }
 
     /**
+     * Probe daftar model Gemini. Dipindahkan dari closure di routes/web.php
+     * agar `php artisan route:cache` tetap bisa dijalankan.
+     */
+    public function cekGeminiModel()
+    {
+        $apiKey = config('services.gemini.key');
+
+        $response = \Illuminate\Support\Facades\Http::timeout(15)
+            ->withHeaders(['x-goog-api-key' => (string) $apiKey])
+            ->get('https://generativelanguage.googleapis.com/v1beta/models');
+
+        return response()->json($response->json(), $response->status());
+    }
+
+    /**
      * Endpoint upload gambar dari TinyMCE editor.
      * Mengembalikan JSON { location: url } sesuai format TinyMCE.
      */
     public function uploadGambar(Request $request)
     {
         $request->validate([
-            'file' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:4096',
+            // Samakan dengan allow-list UploadHelper::isImageMimeValid()
+            'file' => 'required|image|mimes:jpeg,png,jpg|max:4096',
         ]);
 
         $file = $request->file('file');
@@ -320,6 +345,18 @@ class BeritaController extends Controller
         }
 
         $path = $this->simpanDenganWatermark($file);
+
+        // Catat berkas agar tidak menjadi orphan. Pakai sumber_id = 0 karena
+        // gambar editor belum terikat ke berita tertentu; hack relasi tidak
+        // perlu. Saat berita dihapus, destroy() membersihkan berkas yang
+        // direferensikan di isi berita berdasarkan path.
+        Galeri::create([
+            'sumber_id' => 0,
+            'path' => $path,
+            'nama_file' => basename($path),
+            'kategori' => 'berita',
+            'is_watermark' => true,
+        ]);
 
         return response()->json([
             'location' => Storage::disk('public')->url($path),
@@ -561,6 +598,7 @@ PROMPT;
     public function destroy(string $id)
     {
         $berita = Berita::with('galeri')->findOrFail($id);
+        $this->authorize('delete', $berita);
         $judulBerita = $berita->judul;
 
         foreach ($berita->galeri as $foto) {
@@ -568,6 +606,17 @@ PROMPT;
                 Storage::disk('public')->delete($foto->path);
             }
             $foto->delete();
+        }
+
+        // Bersihkan gambar yang disisipkan lewat editor TinyMCE. Berkas ini
+        // tidak masuk relasi galeri berita, tetapi URL-nya tertanam di isi.
+        if (preg_match_all('#/storage/(berita/[^\s"\'<>]+)#', $berita->isi_berita ?? '', $cocokan)) {
+            foreach (array_unique($cocokan[1]) as $path) {
+                if (Storage::disk('public')->exists($path)) {
+                    Storage::disk('public')->delete($path);
+                }
+                Galeri::where('kategori', 'berita')->where('path', $path)->delete();
+            }
         }
 
         $berita->delete();

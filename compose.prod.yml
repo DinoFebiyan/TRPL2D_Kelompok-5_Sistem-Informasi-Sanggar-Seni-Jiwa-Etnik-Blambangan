@@ -36,7 +36,7 @@ services:
       context: .
       dockerfile: Dockerfile
       target: production
-    image: jeb-app:production
+    image: ${GHCR_IMAGE:-ghcr.io/dinofebiyan/trpl2d_kelompok-5_sistem-informasi-sanggar-seni-jiwa-etnik-blambangan:latest}
     container_name: jeb_app
     restart: always
     env_file: .env.production
@@ -92,7 +92,7 @@ services:
   # Queue Worker
   # ──────────────────────────────────────────────────
   queue:
-    image: jeb-app:production
+    image: ${GHCR_IMAGE:-ghcr.io/dinofebiyan/trpl2d_kelompok-5_sistem-informasi-sanggar-seni-jiwa-etnik-blambangan:latest}
     container_name: jeb_queue
     restart: always
     env_file: .env.production
@@ -119,11 +119,14 @@ services:
     image: mysql:8.0
     container_name: jeb_db
     restart: always
+    # Variabel untuk interpolasi ${...} dibaca Compose dari file .env di root
+    # proyek. Deploy workflow menyalin .env.production ke .env sebelum compose.
+    env_file: .env.production
     environment:
-      MYSQL_ROOT_PASSWORD: "${DB_PASSWORD}"
-      MYSQL_DATABASE: "${DB_DATABASE}"
-      MYSQL_USER: "${DB_USERNAME}"
-      MYSQL_PASSWORD: "${DB_PASSWORD}"
+      MYSQL_ROOT_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD wajib diisi di .env}"
+      MYSQL_DATABASE: "${DB_DATABASE:?DB_DATABASE wajib diisi di .env}"
+      MYSQL_USER: "${DB_USERNAME:?DB_USERNAME wajib diisi di .env}"
+      MYSQL_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD wajib diisi di .env}"
     volumes:
       - jeb_db:/var/lib/mysql
     networks:

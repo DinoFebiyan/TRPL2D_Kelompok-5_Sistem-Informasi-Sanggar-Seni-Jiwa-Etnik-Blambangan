@@ -13,6 +13,11 @@ node_modules
 npm-debug.log
 yarn-error.log
 
+# Build artefacts — dibuat ulang di dalam image multi-stage.
+# Jangan timpa vendor no-dev / Vite build dengan salinan lokal.
+/vendor
+/public/build
+
 # Local dev artifacts
 public/hot
 public/storage
