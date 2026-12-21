@@ -3,8 +3,8 @@
 @section('title', 'Kalender & Event - Sanggar Tari JEB')
 
 @section('content')
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+<link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
+<script src="{{ asset('vendor/fullcalendar/index.global.min.js') }}"></script>
 
 <style>
     /* ══ GLOBAL PUBLIC WRAPPER ══ */
@@ -688,7 +688,9 @@
         });
     }
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    // BUG-81: gunakan tanggal hari ini dari timezone aplikasi (Asia/Jakarta),
+    // bukan konversi UTC yang bergeser sehari pada 00:00-07:00 WIB.
+    const todayStr = @json(now()->toDateString());
 
     // AMBIL DATA ACARA DINAMIS DARI CONTROLLER VIA $allEvents
     @php

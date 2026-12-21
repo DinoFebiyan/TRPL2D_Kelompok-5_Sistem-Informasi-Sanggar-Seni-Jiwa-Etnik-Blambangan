@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\LogAktivitas;
 use App\Models\Otp;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class OtpController extends Controller
 {
@@ -25,39 +27,43 @@ class OtpController extends Controller
     // ─────────────────────────────────────────────
     public function sendOtp(Request $request)
     {
+        // BUG-32: jangan validasi `exists:users,email` agar penyerang tidak
+        // bisa memakai form ini untuk memeriksa email mana yang terdaftar.
         $request->validate([
-            'email' => ['required', 'email', 'exists:users,email'],
-        ], [
-            'email.exists' => 'Email tidak ditemukan dalam sistem kami.',
+            'email' => ['required', 'email'],
         ]);
 
-        $user = User::where('email', $request->email)->first();
+        $email = strtolower(trim((string) $request->email));
+        $user = User::where('email', $email)->first();
 
-        // Hapus OTP lama milik user ini
-        Otp::where('user_id', $user->id)->delete();
+        if ($user) {
+            // Hapus OTP lama milik user ini
+            Otp::where('user_id', $user->id)->delete();
 
-        // Buat kode OTP 6 digit
-        $kode = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            // Buat kode OTP 6 digit
+            $kode = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-        // Simpan ke database
-        Otp::create([
-            'user_id' => $user->id,
-            'kode' => $kode,
-            'expires_at' => Carbon::now()->addMinutes(10),
-        ]);
+            // Simpan ke database
+            Otp::create([
+                'user_id' => $user->id,
+                'kode' => $kode,
+                'expires_at' => Carbon::now()->addMinutes(10),
+            ]);
 
-        // Kirim email
-        Mail::send('emails.otp', ['kode' => $kode, 'user' => $user], function ($message) use ($user) {
-            $message->to($user->email)
-                ->subject('Kode Verifikasi Reset Password – Sanggar Tari JEB');
-        });
+            // Kirim email
+            Mail::send('emails.otp', ['kode' => $kode, 'user' => $user], function ($message) use ($user) {
+                $message->to($user->email)
+                    ->subject('Kode Verifikasi Reset Password — Sanggar Tari JEB');
+            });
+        }
 
-        // Simpan email di session untuk digunakan di step berikutnya
-        session(['otp_email' => $user->email]);
+        // Simpan email di session untuk digunakan di step berikutnya.
+        // Respons tetap sama untuk email terdaftar maupun tidak terdaftar.
+        session(['otp_email' => $email]);
         session()->forget(['otp_verified', 'otp_attempts']);
 
         return redirect()->route('otp.verify.form')
-            ->with('success', 'Kode OTP telah dikirim ke email Anda.');
+            ->with('success', 'Jika email terdaftar, kode OTP telah dikirim ke email Anda.');
     }
 
     // ─────────────────────────────────────────────
@@ -90,8 +96,8 @@ class OtpController extends Controller
 
         $user = User::where('email', $email)->first();
         if (! $user) {
-            return redirect()->route('otp.forgot.form')
-                ->withErrors(['otp' => 'User tidak ditemukan.']);
+            // Jangan ungkap apakah email terdaftar atau tidak.
+            return back()->withErrors(['otp' => 'Kode OTP tidak valid.']);
         }
 
         $otp = Otp::where('user_id', $user->id)->latest('id')->first();
@@ -170,10 +176,21 @@ class OtpController extends Controller
                 ->withErrors(['email' => 'User tidak ditemukan.']);
         }
 
-        $user->update(['password' => Hash::make($request->password)]);
+        $user->forceFill([
+            'password' => Hash::make($request->password),
+            'remember_token' => Str::random(60),
+        ])->save();
 
-        // Bersihkan session OTP
-        session()->forget(['otp_email', 'otp_verified']);
+        // BUG-86: catat reset password melalui OTP ke log audit.
+        LogAktivitas::create([
+            'user_id' => $user->id,
+            'aktivitas' => 'Reset password melalui OTP untuk: '.$user->email,
+            'waktu' => now(),
+        ]);
+
+        // BUG-39: invalidasi sesi OTP dan regenerasi token CSRF setelah reset.
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return redirect()->route('login')
             ->with('status', 'Password berhasil diubah! Silakan login.');
@@ -192,12 +209,14 @@ class OtpController extends Controller
 
         $user = User::where('email', $email)->first();
         if (! $user) {
-            return redirect()->route('otp.forgot.form');
+            // Tetap beri respons netral agar tidak membocorkan keberadaan email.
+            return back()->with('success', 'Jika email terdaftar, kode OTP baru telah dikirim.');
         }
 
-        // Cek rate limit: jangan kirim ulang kalau OTP lama belum 1 menit
-        $existingOtp = Otp::where('user_id', $user->id)->first();
-        if ($existingOtp && Carbon::now()->lessThan($existingOtp->expires_at->subMinutes(9))) {
+        // Cek rate limit: jangan kirim ulang kalau OTP lama belum 1 menit.
+        // BUG-76: gunakan copy() agar expires_at pada objek model tidak termutasi.
+        $existingOtp = Otp::where('user_id', $user->id)->latest('id')->first();
+        if ($existingOtp && Carbon::now()->lessThan($existingOtp->expires_at->copy()->subMinutes(9))) {
             return back()->withErrors(['otp' => 'Harap tunggu 1 menit sebelum meminta kode baru.']);
         }
 

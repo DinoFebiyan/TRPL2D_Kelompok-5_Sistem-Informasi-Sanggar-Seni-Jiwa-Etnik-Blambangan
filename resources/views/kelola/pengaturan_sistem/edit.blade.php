@@ -3,8 +3,7 @@
 @section('title', 'Edit Pengaturan Sistem — JEB')
 
 @section('styles')
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
     <style>
         .page-container { max-width: 1000px; margin: 2rem auto; background: #EAEAEA; border-radius: 14px; border: 1px solid #dcdcdc; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
         .form-header { background: #5B1A1A; padding: 1.2rem 2.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #E4C15A; }

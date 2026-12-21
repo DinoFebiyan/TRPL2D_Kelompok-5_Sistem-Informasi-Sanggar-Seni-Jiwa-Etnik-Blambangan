@@ -7,7 +7,7 @@
 #    - Queue worker as separate container (shares same image)
 #    - MySQL NOT exposed externally (internal network only)
 #    - DB user (jeb_user) auto-created on first MySQL init
-#    - APP_DEBUG=true for troubleshooting staging issues
+#    - APP_ENV=staging, APP_DEBUG=false (debug tidak diekspos ke publik)
 #    - Uses external homeserver-net network
 #    - Uses host bind mounts under /var/lib/docker-volumes/...
 #
@@ -36,6 +36,8 @@ services:
     env_file: .env
     environment:
       CONTAINER_ROLE: app
+      APP_ENV: staging
+      APP_DEBUG: "false"
       TZ: Asia/Jakarta
       # Always override DB_HOST to the Docker service name
       # so it works regardless of what DB_HOST is set to in .env
@@ -101,6 +103,8 @@ services:
     env_file: .env
     environment:
       CONTAINER_ROLE: queue
+      APP_ENV: staging
+      APP_DEBUG: "false"
       TZ: Asia/Jakarta
       DB_HOST: db
     command: ["php", "artisan", "queue:work", "--tries=3", "--timeout=60", "--sleep=3"]

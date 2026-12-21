@@ -31,6 +31,7 @@ Route::get('/galeri', [UmumController::class, 'galeri'])->name('umum.galeri');
 Route::get('/galeri/{id}', [UmumController::class, 'galeriDetail'])->name('umum.galeri-detail');
 Route::get('/profil-sanggar', [UmumController::class, 'profil'])->name('umum.profil');
 Route::get('/sitemap.xml', [SitemapController::class, 'index']);
+Route::get('/robots.txt', [SitemapController::class, 'robots']);
 
 // =========================================================================
 // 2. AUTH & REDIRECTION ROLE
@@ -231,11 +232,15 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile/edit', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile/edit', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
 
+// BUG-41: endpoint staf hanya untuk admin/superadmin aktif.
+Route::middleware(['auth', 'staff.auth'])->group(function () {
     Route::post('/upload-gambar-berita', [BeritaController::class, 'uploadGambar'])->name('berita.upload-gambar');
     Route::post('/generate-ai-berita', [BeritaController::class, 'generateAiBerita'])->name('generate.ai.berita');
     Route::get('/cek-gemini-model', [BeritaController::class, 'cekGeminiModel'])
-        ->middleware('throttle:6,1');
+        ->middleware('throttle:6,1')
+        ->name('cek.gemini.model');
 });
 
 require __DIR__.'/auth.php';

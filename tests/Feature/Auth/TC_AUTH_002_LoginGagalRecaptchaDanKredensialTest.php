@@ -78,6 +78,10 @@ class TC_AUTH_002_LoginGagalRecaptchaDanKredensialTest extends TestCase
 
     public function test_auth_002_password_salah_tidak_membentuk_sesi(): void
     {
+        Http::fake([
+            'https://www.google.com/recaptcha/api/siteverify' => Http::response(['success' => true], 200),
+        ]);
+
         $user = User::factory()->create();
 
         $this->post('/login', [

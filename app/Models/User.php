@@ -37,7 +37,9 @@ class User extends Authenticatable
      */
     public function galeri()
     {
-        return $this->hasOne(Galeri::class, 'sumber_id', 'id')->where('kategori', 'admin');
+        return $this->hasOne(Galeri::class, 'sumber_id', 'id')
+            ->where('kategori', 'admin')
+            ->where('sumber_type', self::class);
     }
 
     public function berita()

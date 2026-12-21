@@ -4,7 +4,7 @@
 @section('header_title', 'Pengaturan')
 
 @section('content')
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
 <style>
     .settings-wrapper {
         width: 100%;
@@ -317,7 +317,7 @@
                     @if(auth()->user()->galeri && auth()->user()->galeri->path)
                         <img id="avatarPreview" src="{{ asset('storage/' . auth()->user()->galeri->path) }}" alt="Foto Profil">
                     @else
-                        <img id="avatarPreview" src="https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name) }}&background=5B1A1A&color=fff" alt="Avatar">
+                        <img id="avatarPreview" src="{{ \App\Support\Avatar::dataUri(auth()->user()->name) }}" alt="Avatar">
                     @endif
                 </div>
                 <div class="avatar-input-wrapper">

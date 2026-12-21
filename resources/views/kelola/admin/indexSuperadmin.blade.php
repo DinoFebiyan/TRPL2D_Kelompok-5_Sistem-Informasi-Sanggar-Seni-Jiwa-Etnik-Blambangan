@@ -4,7 +4,7 @@
 @section('header_title', 'Kelola Admin')
 
 @section('content')
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
 <style>
     /* ==========================================
        1. CSS RESET & ANTI-BLOWOUT (SANGAT PENTING)
@@ -547,7 +547,7 @@
                                 @if($admin->galeri && $admin->galeri->path && !Str::contains($admin->galeri->path, 'dummy'))
                                     <img src="{{ asset('storage/' . $admin->galeri->path) }}" alt="Foto Admin">
                                 @else
-                                    <img src="https://ui-avatars.com/api/?name={{ urlencode($admin->name) }}&background=5B1A1A&color=fff&rounded=false" alt="Avatar">
+                                    <img src="{{ \App\Support\Avatar::dataUri($admin->name) }}" alt="Avatar">
                                 @endif
                             </div>
                         </td>

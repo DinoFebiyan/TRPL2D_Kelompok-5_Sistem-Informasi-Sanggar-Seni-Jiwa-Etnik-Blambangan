@@ -4,7 +4,7 @@
 @section('header_title', 'Log Aktivitas')
 
 @section('content')
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
 <style>
     
     .main, .content {
@@ -477,7 +477,7 @@
                     <tr>
                         <td>{{ $log->aktivitas ?? 'Menambahkan Data' }}</td>
                         <td><strong style="color:#000;">{{ $log->aktor ?? ($log->user->name ?? 'Sistem') }}</strong></td>
-                        <td>{{ \Carbon\Carbon::parse($log->created_at)->translatedFormat('l, j F Y - H:i:s') }}</td>
+                        <td>{{ \Carbon\Carbon::parse($log->waktu ?? $log->created_at)->translatedFormat('l, j F Y - H:i:s') }}</td>
                     </tr>
                     @empty
                     <tr><td colspan="3" style="text-align:center">Belum ada aktivitas tercatat yang sesuai kriteria.</td></tr>

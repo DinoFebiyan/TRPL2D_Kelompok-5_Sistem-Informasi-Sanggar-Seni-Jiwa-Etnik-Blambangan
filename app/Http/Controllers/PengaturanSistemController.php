@@ -11,6 +11,7 @@ use App\Models\ProfilSanggar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 
 class PengaturanSistemController extends Controller
 {
@@ -120,13 +121,16 @@ class PengaturanSistemController extends Controller
                 foreach ($request->file('header_files') as $file) {
                     $path = $file->store('header', 'public');
                     $fileBaru[] = $path;
+                    // BUG-91: slider header wajib diberi watermark seperti header
+                    // yang diunggah lewat ProfilController.
+                    $berwatermark = UploadHelper::tambahWatermark(Storage::disk('public')->path($path));
 
                     Galeri::create([
                         'sumber_id' => $profil->id,
                         'path' => $path,
-                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                        'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($file, $path),
                         'kategori' => 'header',
-                        'is_watermark' => false,
+                        'is_watermark' => $berwatermark,
                     ]);
                 }
             }

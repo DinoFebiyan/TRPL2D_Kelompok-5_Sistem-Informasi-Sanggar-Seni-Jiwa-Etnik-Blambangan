@@ -4,7 +4,7 @@
 @section('header_title', 'Dashboard Super Admin')
 
 @section('content')
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
 <style>
     .dashboard-wrapper {
         width: 100%;
@@ -444,7 +444,7 @@
                     <div class="act-dot"></div>
                     <div class="act-content">
                         <p><strong>{{ $activity->user->name ?? 'Sistem' }}</strong> {{ $activity->aktivitas }}</p>
-                        <span>{{ $activity->created_at->diffForHumans() }}</span>
+                        <span>{{ ($activity->waktu ?? $activity->created_at)?->diffForHumans() }}</span>
                     </div>
                 </div>
                 @empty

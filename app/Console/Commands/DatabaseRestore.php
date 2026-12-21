@@ -189,7 +189,11 @@ class DatabaseRestore extends Command
 
     private function restoreMedia(string $sourceDir): bool
     {
-        $publicPath = storage_path('app/public');
+        $publicPath = config('filesystems.disks.public.root') ?: storage_path('app/public');
+        $induk = dirname($publicPath);
+        if (! File::isDirectory($induk)) {
+            File::makeDirectory($induk, 0755, true);
+        }
         $staging = storage_path('app/restore-media-'.uniqid());
         $backup = storage_path('app/restore-media-backup-'.uniqid());
 

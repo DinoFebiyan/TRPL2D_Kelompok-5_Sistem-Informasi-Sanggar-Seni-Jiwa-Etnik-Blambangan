@@ -59,7 +59,7 @@ class DatabaseBackup extends Command
 
         $zip->addFile($dbDumpPath, $dbFile);
 
-        $publicPath = storage_path('app/public');
+        $publicPath = config('filesystems.disks.public.root') ?: storage_path('app/public');
         if (File::exists($publicPath)) {
             $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($publicPath));
             foreach ($files as $file) {

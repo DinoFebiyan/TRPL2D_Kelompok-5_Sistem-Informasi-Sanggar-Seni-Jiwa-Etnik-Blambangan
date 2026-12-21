@@ -3,7 +3,6 @@
 @section('title', 'Tambah Katalog — JEB')
 
 @section('styles')
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
         .page-container {
             max-width: 1000px;

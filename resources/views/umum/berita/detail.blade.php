@@ -497,7 +497,7 @@
 
   <div class="article-container">
     <div class="article-body">
-      {!! $berita->isi_berita !!}
+      {!! \App\Helpers\SanitizeHelper::sanitize($berita->isi_berita) !!}
     </div>
   </div>
 

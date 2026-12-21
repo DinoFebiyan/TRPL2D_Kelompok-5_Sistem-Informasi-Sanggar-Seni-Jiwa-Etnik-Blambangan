@@ -156,7 +156,7 @@ class KatalogController extends Controller
                     Galeri::create([
                         'sumber_id' => $katalog->id,
                         'path' => $path,
-                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                        'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($file, $path),
                         'kategori' => 'katalog',
                         'is_watermark' => true,
                     ]);
@@ -257,7 +257,7 @@ class KatalogController extends Controller
                     Galeri::create([
                         'sumber_id' => $katalog->id,
                         'path' => $path,
-                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                        'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($file, $path),
                         'kategori' => 'katalog',
                         'is_watermark' => true,
                     ]);

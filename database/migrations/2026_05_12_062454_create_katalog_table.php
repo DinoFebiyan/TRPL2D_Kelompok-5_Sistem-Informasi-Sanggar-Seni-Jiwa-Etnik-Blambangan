@@ -15,7 +15,7 @@ return new class extends Migration
             $table->integer('stok')->default(0);
             $table->text('deskripsi');
             $table->enum('status', ['tersedia', 'tidak tersedia'])->default('tersedia');
-            // $table->foreignId('galeri_id')->nullable()->constrained('galeri')->nullOnDelete();
+            // Relasi foto memakai tabel galeri (sumber_id + kategori), bukan FK galeri_id.
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->timestamps();
         });

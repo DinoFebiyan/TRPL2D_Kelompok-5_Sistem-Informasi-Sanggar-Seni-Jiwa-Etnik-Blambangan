@@ -39,7 +39,9 @@ return [
 
         'smtp' => [
             'transport' => 'smtp',
-            'scheme' => env('MAIL_SCHEME'),
+            // BUG-50: dukung MAIL_SCHEME (Laravel 12) dan fallback MAIL_ENCRYPTION
+            // dari file .env lama agar konfigurasi SMTP tetap terbaca.
+            'scheme' => env('MAIL_SCHEME') ?: (env('MAIL_ENCRYPTION') ? (env('MAIL_ENCRYPTION') === 'ssl' ? 'smtps' : 'smtp') : null),
             'url' => env('MAIL_URL'),
             'host' => env('MAIL_HOST', '127.0.0.1'),
             'port' => env('MAIL_PORT', 2525),

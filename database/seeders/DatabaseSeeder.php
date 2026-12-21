@@ -9,7 +9,6 @@ use App\Models\Katalog;
 use App\Models\PengaturanSistem;
 use App\Models\ProfilSanggar;
 use App\Models\User;
-use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -63,16 +62,17 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * Helper untuk mengambil .env dan melempar error jika kosong.
+     * Helper untuk mengambil kredensial dari config (aman untuk config:cache).
      */
     private function getEnvOrThrow(string $key): string
     {
-        $value = env($key);
+        $value = config('seeder.'.strtolower($key));
+
         if (empty($value)) {
             throw new Exception("Seeder Gagal: Variabel {$key} tidak ditemukan atau kosong di file .env!");
         }
 
-        return $value;
+        return (string) $value;
     }
 
     public function run(): void
@@ -88,9 +88,18 @@ class DatabaseSeeder extends Seeder
         // 2. SEEDER DATA INTI (Dijalankan di semua environment)
         // ====================================================================
 
-        // Ambil data dari .env secara ketat (tanpa default/fallback hardcode)
+        $emailSuperAdmin = strtolower(trim($this->getEnvOrThrow('SUPERADMIN_EMAIL')));
+        $emailAdmin = strtolower(trim($this->getEnvOrThrow('ADMIN_EMAIL')));
+        $emailOtp = strtolower(trim($this->getEnvOrThrow('OTP_EMAIL')));
+
+        // BUG-71: cegah updateOrCreate menimpa akun lain ketika email sama.
+        if (count(array_unique([$emailSuperAdmin, $emailAdmin, $emailOtp])) !== 3) {
+            throw new Exception('Seeder Gagal: SUPERADMIN_EMAIL, ADMIN_EMAIL, dan OTP_EMAIL harus berbeda.');
+        }
+
+        // Ambil data dari config (aman saat config:cache)
         $superAdmin = User::updateOrCreate([
-            'email' => $this->getEnvOrThrow('SUPERADMIN_EMAIL'),
+            'email' => $emailSuperAdmin,
         ], [
             'name' => $this->getEnvOrThrow('SUPERADMIN_NAME'),
             'password' => Hash::make($this->getEnvOrThrow('SUPERADMIN_PASSWORD')),
@@ -100,7 +109,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $admin = User::updateOrCreate([
-            'email' => $this->getEnvOrThrow('ADMIN_EMAIL'),
+            'email' => $emailAdmin,
         ], [
             'name' => $this->getEnvOrThrow('ADMIN_NAME'),
             'password' => Hash::make($this->getEnvOrThrow('ADMIN_PASSWORD')),
@@ -110,12 +119,12 @@ class DatabaseSeeder extends Seeder
         ]);
 
         User::updateOrCreate([
-            'email' => $this->getEnvOrThrow('OTP_EMAIL'),
+            'email' => $emailOtp,
         ], [
             'name' => $this->getEnvOrThrow('OTP_NAME'),
             'password' => Hash::make($this->getEnvOrThrow('OTP_PASSWORD')),
             'peran' => 'superadmin',
-            'no_handphone' => '081234567890',
+            'no_handphone' => '081212345678',
             'status' => 'aktif',
         ]);
 
@@ -134,21 +143,23 @@ class DatabaseSeeder extends Seeder
             $pathLogo = $this->copyDemoImage('img/images-landing-page/galeri/logo-jeb.jpg', 'galeri/logo-jeb.jpg');
             $pathPembina = $this->copyDemoImage('img/images-landing-page/galeri/foto_pembina.jpg', 'galeri/foto_pembina.jpg');
 
-            $galeri1 = Galeri::create(['sumber_id' => 0, 'path' => $pathLogo, 'nama_file' => uniqid().'_logo-jeb.jpg', 'kategori' => 'logo', 'is_watermark' => false]);
-            $galeri2 = Galeri::create(['sumber_id' => 0, 'path' => $pathPembina, 'nama_file' => uniqid().'_foto_pembina.jpg', 'kategori' => 'pembina', 'is_watermark' => false]);
-
+            // BUG-73: buat profil lebih dulu agar galeri langsung memakai
+            // sumber_id yang valid (tanpa jendela sumber_id = 0).
             $profil = ProfilSanggar::create([
                 'deskripsi' => 'Sanggar Tari Jiwa Etnik Blambangan (JEB)...',
                 'visi' => 'Menjadi sanggar seni yang unggul...',
                 'misi' => 'Mengembangkan potensi anggota...',
                 'sejarah' => 'Berdiri sejak 2010...',
                 'sambutan_pembina' => 'Selamat datang di JEB...',
+            ]);
+
+            $galeri1 = Galeri::create(['sumber_id' => $profil->id, 'path' => $pathLogo, 'nama_file' => uniqid().'_logo-jeb.jpg', 'kategori' => 'logo', 'is_watermark' => false]);
+            $galeri2 = Galeri::create(['sumber_id' => $profil->id, 'path' => $pathPembina, 'nama_file' => uniqid().'_foto_pembina.jpg', 'kategori' => 'pembina', 'is_watermark' => false]);
+
+            $profil->update([
                 'logo_id' => $galeri1->id,
                 'foto_pembina_id' => $galeri2->id,
             ]);
-
-            $galeri1->update(['sumber_id' => $profil->id]);
-            $galeri2->update(['sumber_id' => $profil->id]);
         }
 
         // ====================================================================
@@ -188,11 +199,12 @@ class DatabaseSeeder extends Seeder
             }
 
             // SEEDER EVENT DUMMY
+            // BUG-72: tanggal relatif terhadap hari ini dan selalu mendatang.
             for ($i = 1; $i <= 10; $i++) {
                 $event = Event::create([
                     'nama' => 'Pentas Seni #'.$i,
-                    'tanggal' => Carbon::now()->startOfMonth()->addDays($i + 10),
-                    'jam' => '19:00:00',
+                    'tanggal' => today()->addDays($i)->toDateString(),
+                    'jam' => '19:00',
                     'lokasi' => 'Pendopo Sabha Swagata Blambangan',
                     'deskripsi' => 'Penampilan dalam rangka Hari Jadi Kabupaten Banyuwangi...',
                     'kategori' => 'Latihan',

@@ -18,6 +18,8 @@ class Berita extends Model
 
     public function galeri()
     {
-        return $this->hasMany(Galeri::class, 'sumber_id', 'id')->where('kategori', 'berita');
+        return $this->hasMany(Galeri::class, 'sumber_id', 'id')
+            ->where('kategori', 'berita')
+            ->where('sumber_type', self::class);
     }
 }

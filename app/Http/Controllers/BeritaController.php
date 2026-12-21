@@ -182,7 +182,7 @@ class BeritaController extends Controller
                     Galeri::create([
                         'sumber_id' => $berita->id,
                         'path' => $path,
-                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                        'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($file, $path),
                         'kategori' => 'berita',
                         'is_watermark' => true,
                     ]);
@@ -288,7 +288,7 @@ class BeritaController extends Controller
                     Galeri::create([
                         'sumber_id' => $berita->id,
                         'path' => $path,
-                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                        'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($file, $path),
                         'kategori' => 'berita',
                         'is_watermark' => true,
                     ]);

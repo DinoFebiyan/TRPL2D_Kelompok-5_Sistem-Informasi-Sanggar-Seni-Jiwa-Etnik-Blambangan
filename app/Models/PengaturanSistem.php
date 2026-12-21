@@ -23,6 +23,8 @@ class PengaturanSistem extends Model
      */
     public function headers(): HasMany
     {
-        return $this->hasMany(Galeri::class, 'sumber_id', 'id')->where('kategori', 'header');
+        return $this->hasMany(Galeri::class, 'sumber_id', 'id')
+            ->where('kategori', 'header')
+            ->where('sumber_type', self::class);
     }
 }

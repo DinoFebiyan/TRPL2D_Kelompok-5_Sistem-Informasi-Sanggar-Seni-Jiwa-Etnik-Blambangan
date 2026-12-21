@@ -45,8 +45,11 @@ class Event extends Model
      */
     public function galeri(): HasMany
     {
-        // PERBAIKAN: Hubungkan via sumber_id dan kunci kategori khusus 'event'
-        return $this->hasMany(Galeri::class, 'sumber_id', 'id')->where('kategori', 'event');
+        // PERBAIKAN: Hubungkan via sumber_id, kunci kategori 'event' dan
+        // sumber_type agar tidak bertabrakan dengan entitas lain (BUG-97).
+        return $this->hasMany(Galeri::class, 'sumber_id', 'id')
+            ->where('kategori', 'event')
+            ->where('sumber_type', self::class);
     }
 
     /**

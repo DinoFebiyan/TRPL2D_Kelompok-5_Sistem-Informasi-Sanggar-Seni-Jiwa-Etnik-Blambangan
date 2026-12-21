@@ -3,7 +3,7 @@
 @section('title', 'Beranda - Sanggar JEB')
 
 @push('styles')
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
   <style>
 :root {
   --maroon-dark: #4a0c0c;
@@ -942,7 +942,7 @@
             <h3 style="margin-top: 0; font-family: 'Poppins', sans-serif; font-weight:700; color:#a51c1c; letter-spacing:1px; margin-bottom: 10px;">MISI</h3>
             <div style="font-size: 1rem; line-height: 1.8; text-align: left; color:#555;">
                 @if($profil && $profil->misi)
-                    {!! $profil->misi !!}
+                    {!! nl2br(e($profil->misi)) !!}
                 @else
                     <p style="margin-bottom: 0.5rem;">1. Membina generasi muda aktif dalam mencintai kesenian lokal daerah.</p>
                     <p style="margin-bottom: 0;">2. Menyelenggarakan pelatihan tari berkala bagi masyarakat umum.</p>

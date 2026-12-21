@@ -91,10 +91,13 @@ Sebelumnya, dokumentasi dan informasi sanggar tersebar di berbagai platform medi
    DB_CONNECTION=mysql
    DB_HOST=127.0.0.1
    DB_PORT=3306
-   DB_DATABASE=sanggar_jeb
-   DB_USERNAME=root
-   DB_PASSWORD=
+   DB_DATABASE=jeb_db
+   DB_USERNAME=jeb_user
+   DB_PASSWORD=secret
    ```
+   Nilai di atas mengikuti `.env.example` dan `compose.*.yml`. Jika ingin
+   menjalankan test lokal tanpa MySQL, gunakan `DB_CONNECTION=sqlite` dan
+   `DB_DATABASE=database/testing.sqlite` khusus di lingkungan test.
 
 7. **Konfigurasi akun seeder (wajib)**
 
@@ -135,7 +138,7 @@ Sebelumnya, dokumentasi dan informasi sanggar tersebar di berbagai platform medi
     php artisan serve
     ```
     ```bash
-    nom run dev
+    npm run dev
     ```
     Aplikasi dapat diakses melalui `http://127.0.0.1:8000`.
 

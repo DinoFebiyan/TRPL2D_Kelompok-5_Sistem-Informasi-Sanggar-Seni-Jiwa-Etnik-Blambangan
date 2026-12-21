@@ -27,9 +27,10 @@ class DashboardSuperadminController extends Controller
             ->take(10)
             ->get();
 
-        // 3. Query untuk Tabel Kanan: 5 Log Aktivitas Terbaru
+        // 3. Query untuk Tabel Kanan: 10 Log Aktivitas Terbaru (BUG-84)
         $recentActivities = LogAktivitas::with('user')
-            ->latest()
+            ->orderByDesc('waktu')
+            ->orderByDesc('id')
             ->take(10)
             ->get();
 

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Lupa Password – Sanggar Tari JEB</title>
@@ -13,9 +14,6 @@
     @endphp
     
 <link rel="icon" type="image/jpeg" href="{{ $faviconUrl }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet" />
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         :root {
@@ -90,14 +88,17 @@
 
         <div class="form-box">
             <div class="title-big">Atur Ulang <em>Kata Sandi</em></div>
-            <p class="title-desc">Masukkan email yang sudah terdaftar dan kami akan mengirimkan Kode OTP untuk verifikasi.</p>
+            <p class="title-desc">Masukkan email yang sudah terdaftar dan kami akan mengirimkan tautan untuk mengatur ulang kata sandi.</p>
 
             {{-- Pesan sukses --}}
             @if(session('success'))
                 <div class="success-msg">{{ session('success') }}</div>
             @endif
+            @if(session('status'))
+                <div class="success-msg">{{ session('status') }}</div>
+            @endif
 
-            <form method="POST" action="{{ route('otp.send') }}">
+            <form method="POST" action="{{ route('password.email') }}">
                 @csrf
 
                 <label class="field-label">Alamat Email</label>
@@ -114,7 +115,7 @@
                     <div class="error-msg">{{ $message }}</div>
                 @enderror
 
-                <button type="submit" class="btn-kirim">KIRIM KODE OTP</button>
+                <button type="submit" class="btn-kirim">KIRIM TAUTAN RESET</button>
             </form>
         </div>
     </div>

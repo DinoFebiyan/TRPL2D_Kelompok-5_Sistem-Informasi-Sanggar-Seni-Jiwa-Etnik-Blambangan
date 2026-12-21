@@ -20,7 +20,6 @@ class Personel extends Model
         'deskripsi',
         'prestasi',
         'masa_bakti',
-        'galeri_id',
     ];
 
     // ATAU Opsi 2 (Alternatif): Menggunakan $guarded agar semua kolom otomatis boleh diisi
@@ -31,6 +30,8 @@ class Personel extends Model
      */
     public function galeri()
     {
-        return $this->hasMany(Galeri::class, 'sumber_id')->where('kategori', 'profil');
+        return $this->hasMany(Galeri::class, 'sumber_id')
+            ->where('kategori', 'profil')
+            ->where('sumber_type', self::class);
     }
 }

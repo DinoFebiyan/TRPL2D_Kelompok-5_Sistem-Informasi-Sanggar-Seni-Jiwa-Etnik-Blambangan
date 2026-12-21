@@ -3,10 +3,7 @@
 @section('title', 'Edit Berita — JEB')
 
 @section('styles')
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link
-        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap"
-        rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
     <style>
         .page-container {
             max-width: 1000px;
@@ -462,7 +459,7 @@
         if (!heic2anyPromise) {
             heic2anyPromise = new Promise(function (resolve, reject) {
                 var script = document.createElement('script');
-                script.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+                script.src = '/vendor/heic2any/heic2any.min.js';
                 script.onload = function () { resolve(window.heic2any); };
                 script.onerror = function () { reject(new Error('Gagal memuat konverter HEIC')); };
                 document.head.appendChild(script);
@@ -840,7 +837,7 @@
     </script>
 
     {{-- Memuat Library Resmi TinyMCE dari CDN Cloud --}}
-    <script src="https://cdn.tiny.cloud/1/bno1xwfvj9ifgx0new4nfkoog2p1u3wspabzqvi32jmqbwdh/tinymce/8/tinymce.min.js"
+    <script src="{{ asset('vendor/tinymce/tinymce.min.js') }}"
         referrerpolicy="origin"></script>
 
     <script>
@@ -849,6 +846,7 @@
 
         tinymce.init({
             selector: '#isi_berita_editor',
+            license_key: 'gpl',
             ui_container: 'body',
             height: isMobile ? 500 : 600,
             min_height: 350,

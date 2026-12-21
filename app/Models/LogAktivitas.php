@@ -11,6 +11,10 @@ class LogAktivitas extends Model
 
     protected $fillable = ['user_id', 'aktivitas', 'waktu'];
 
+    protected $casts = [
+        'waktu' => 'datetime',
+    ];
+
     /**
      * BUG-02: safety net for every log write (berita, event, katalog, admin,
      * profil, backup). Even if a future deployment forgets the TEXT migration,

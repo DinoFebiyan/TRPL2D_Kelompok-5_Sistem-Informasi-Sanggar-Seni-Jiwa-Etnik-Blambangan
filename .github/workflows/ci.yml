@@ -9,6 +9,8 @@ on:
   push:
     branches:
       - develop
+      - staging
+      - main
 
 jobs:
   laravel-tests:

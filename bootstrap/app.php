@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AdminAuth;
+use App\Http\Middleware\StaffAuth;
 use App\Http\Middleware\SuperAdminAuth;
 use Illuminate\Database\QueryException; // PERBAIKAN (TC-BRT-008): dipakai handler error database
 use Illuminate\Database\SQLiteDatabaseDoesNotExistException;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'superadmin.auth' => SuperAdminAuth::class,
             'admin.auth' => AdminAuth::class,
+            'staff.auth' => StaffAuth::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

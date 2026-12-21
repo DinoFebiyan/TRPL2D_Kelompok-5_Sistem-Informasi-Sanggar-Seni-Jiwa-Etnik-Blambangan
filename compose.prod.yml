@@ -12,10 +12,10 @@
 #  Requires: .env.production file in project root
 #
 #  Usage:
-#    docker compose -f docker-compose.prod.yml up -d --build
-#    docker compose -f docker-compose.prod.yml logs -f app
-#    docker compose -f docker-compose.prod.yml exec app php artisan migrate
-#    docker compose -f docker-compose.prod.yml down
+#    docker compose -f compose.prod.yml up -d --build
+#    docker compose -f compose.prod.yml logs -f app
+#    docker compose -f compose.prod.yml exec app php artisan migrate
+#    docker compose -f compose.prod.yml down
 #
 #  IMPORTANT: Before first run:
 #    1. Create .env.production (copy .env.example, fill all values)
@@ -42,6 +42,8 @@ services:
     env_file: .env.production
     environment:
       CONTAINER_ROLE: app
+      APP_ENV: production
+      APP_DEBUG: "false"
       DB_HOST: db
     volumes:
       - jeb_storage:/var/www/html/storage/app
@@ -98,6 +100,8 @@ services:
     env_file: .env.production
     environment:
       CONTAINER_ROLE: queue
+      APP_ENV: production
+      APP_DEBUG: "false"
       DB_HOST: db
     command: ["php", "artisan", "queue:work", "--tries=3", "--timeout=60", "--sleep=3", "--max-time=3600"]
     volumes:

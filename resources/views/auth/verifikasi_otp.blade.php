@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Verifikasi Kode – Sanggar Tari JEB</title>
@@ -13,9 +14,6 @@
     @endphp
     
 <link rel="icon" type="image/jpeg" href="{{ $faviconUrl }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet" />
     <style>
         *, *::before, *::after { box-sizing:border-box;margin:0;padding:0; }
         :root {

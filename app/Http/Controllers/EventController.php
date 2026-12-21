@@ -118,7 +118,7 @@ class EventController extends Controller
         $request->validate([
             'nama' => 'required|string|max:255',
             'tanggal' => 'required|date',
-            'jam' => 'required',
+            'jam' => 'required|date_format:H:i',
             'lokasi' => 'required|string',
             'kategori' => 'required|in:Latihan,Pertunjukan,Pelatihan,Lainnya',
             'status' => 'required|in:selesai,belum selesai',
@@ -158,7 +158,7 @@ class EventController extends Controller
                     Galeri::create([
                         'sumber_id' => $event->id,
                         'path' => $path,
-                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                        'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($file, $path),
                         'kategori' => 'event',
                         'is_watermark' => true,
                     ]);
@@ -215,7 +215,7 @@ class EventController extends Controller
         $request->validate([
             'nama' => 'required|string|max:255',
             'tanggal' => 'required|date',
-            'jam' => 'required',
+            'jam' => 'required|date_format:H:i',
             'lokasi' => 'required|string',
             'kategori' => 'required|in:Latihan,Pertunjukan,Pelatihan,Lainnya',
             'status' => 'required|in:selesai,belum selesai',
@@ -269,7 +269,7 @@ class EventController extends Controller
                     Galeri::create([
                         'sumber_id' => $event->id,
                         'path' => $path,
-                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                        'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($file, $path),
                         'kategori' => 'event',
                         'is_watermark' => true,
                     ]);

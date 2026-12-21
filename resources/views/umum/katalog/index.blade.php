@@ -3,7 +3,7 @@
 @section('title', 'Katalog Sanggar - Sanggar JEB')
 
 @section('content')
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
 <style>
     .public-page-wrapper {
         background-color: #f4eae6;

@@ -156,19 +156,26 @@ class ProfilController extends Controller
                 $pathLogo = $fileLogo->store('galeri', 'public');
                 $fileBaru[] = $pathLogo;
 
-                $galeriLogoLama = $profil->logo_id ? Galeri::find($profil->logo_id) : null;
+                // BUG-93: pastikan referensi logo tidak menggantung dan hanya
+                // memperbarui galeri yang benar-benar berkategori logo.
+                $galeriLogoLama = $profil->logo_id
+                    ? Galeri::whereKey($profil->logo_id)->where('kategori', 'logo')->first()
+                    : null;
                 if ($galeriLogoLama) {
                     $fileHapus[] = $galeriLogoLama->path;
                     $galeriLogoLama->update([
+                        'sumber_id' => $profil->id,
+                        'sumber_type' => ProfilSanggar::class,
                         'path' => $pathLogo,
-                        'nama_file' => $fileLogo->getClientOriginalName(),
+                        'nama_file' => UploadHelper::namaFileAman($fileLogo, $pathLogo),
                         'kategori' => 'logo',
+                        'is_watermark' => false,
                     ]);
                 } else {
                     $galeriLogoBaru = Galeri::create([
                         'sumber_id' => $profil->id,
                         'path' => $pathLogo,
-                        'nama_file' => $fileLogo->getClientOriginalName(),
+                        'nama_file' => UploadHelper::namaFileAman($fileLogo, $pathLogo),
                         'kategori' => 'logo',
                         'is_watermark' => false,
                     ]);
@@ -182,19 +189,24 @@ class ProfilController extends Controller
                 $pathPembina = $filePembina->store('galeri', 'public');
                 $fileBaru[] = $pathPembina;
 
-                $galeriPembinaLama = $profil->foto_pembina_id ? Galeri::find($profil->foto_pembina_id) : null;
+                $galeriPembinaLama = $profil->foto_pembina_id
+                    ? Galeri::whereKey($profil->foto_pembina_id)->where('kategori', 'pembina')->first()
+                    : null;
                 if ($galeriPembinaLama) {
                     $fileHapus[] = $galeriPembinaLama->path;
                     $galeriPembinaLama->update([
+                        'sumber_id' => $profil->id,
+                        'sumber_type' => ProfilSanggar::class,
                         'path' => $pathPembina,
-                        'nama_file' => $filePembina->getClientOriginalName(),
+                        'nama_file' => UploadHelper::namaFileAman($filePembina, $pathPembina),
                         'kategori' => 'pembina',
+                        'is_watermark' => false,
                     ]);
                 } else {
                     $galeriPembinaBaru = Galeri::create([
                         'sumber_id' => $profil->id,
                         'path' => $pathPembina,
-                        'nama_file' => $filePembina->getClientOriginalName(),
+                        'nama_file' => UploadHelper::namaFileAman($filePembina, $pathPembina),
                         'kategori' => 'pembina',
                         'is_watermark' => false,
                     ]);
@@ -212,7 +224,7 @@ class ProfilController extends Controller
                     Galeri::create([
                         'sumber_id' => $profil->id,
                         'path' => $path,
-                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                        'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($file, $path),
                         'kategori' => 'header',
                         'is_watermark' => $berwatermark,
                     ]);
@@ -296,7 +308,7 @@ class ProfilController extends Controller
                 Galeri::create([
                     'sumber_id' => $personel->id,
                     'path' => $path,
-                    'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                    'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($file, $path),
                     'kategori' => 'profil',
                     'is_watermark' => false,
                 ]);
@@ -388,12 +400,18 @@ class ProfilController extends Controller
                 Galeri::create([
                     'sumber_id' => $pengurus->id,
                     'path' => $path,
-                    'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                    'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($file, $path),
                     'kategori' => 'profil',
                     'is_watermark' => false,
                 ]);
             }
         }
+
+        LogAktivitas::create([
+            'user_id' => auth()->id(),
+            'aktivitas' => 'Memperbarui data pengurus: '.$pengurus->nama,
+            'waktu' => now(),
+        ]);
 
         $role = auth()->user()->peran;
         $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
@@ -404,6 +422,8 @@ class ProfilController extends Controller
     public function hapusPengurus(string $id)
     {
         $pengurus = Personel::where('peran', 'pengurus')->findOrFail($id);
+        $namaPengurus = $pengurus->nama;
+
         foreach ($pengurus->galeri as $foto) {
             if (Storage::disk('public')->exists($foto->path)) {
                 Storage::disk('public')->delete($foto->path);
@@ -411,6 +431,12 @@ class ProfilController extends Controller
             $foto->delete();
         }
         $pengurus->delete();
+
+        LogAktivitas::create([
+            'user_id' => auth()->id(),
+            'aktivitas' => 'Menghapus data pengurus: '.$namaPengurus,
+            'waktu' => now(),
+        ]);
 
         $role = auth()->user()->peran;
         $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
@@ -474,12 +500,18 @@ class ProfilController extends Controller
                 Galeri::create([
                     'sumber_id' => $personel->id,
                     'path' => $path,
-                    'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                    'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($file, $path),
                     'kategori' => 'profil',
                     'is_watermark' => false,
                 ]);
             }
         }
+
+        LogAktivitas::create([
+            'user_id' => auth()->id(),
+            'aktivitas' => 'Menambahkan pelatih baru: '.$personel->nama,
+            'waktu' => now(),
+        ]);
 
         $role = auth()->user()->peran;
         $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
@@ -560,12 +592,18 @@ class ProfilController extends Controller
                 Galeri::create([
                     'sumber_id' => $pelatih->id,
                     'path' => $path,
-                    'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                    'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($file, $path),
                     'kategori' => 'profil',
                     'is_watermark' => false,
                 ]);
             }
         }
+
+        LogAktivitas::create([
+            'user_id' => auth()->id(),
+            'aktivitas' => 'Memperbarui data pelatih: '.$pelatih->nama,
+            'waktu' => now(),
+        ]);
 
         $role = auth()->user()->peran;
         $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
@@ -576,6 +614,8 @@ class ProfilController extends Controller
     public function hapusPelatih(string $id)
     {
         $pelatih = Personel::where('peran', 'pelatih')->findOrFail($id);
+        $namaPelatih = $pelatih->nama;
+
         foreach ($pelatih->galeri as $foto) {
             if (Storage::disk('public')->exists($foto->path)) {
                 Storage::disk('public')->delete($foto->path);
@@ -583,6 +623,12 @@ class ProfilController extends Controller
             $foto->delete();
         }
         $pelatih->delete();
+
+        LogAktivitas::create([
+            'user_id' => auth()->id(),
+            'aktivitas' => 'Menghapus data pelatih: '.$namaPelatih,
+            'waktu' => now(),
+        ]);
 
         $role = auth()->user()->peran;
         if ($role === 'superadmin') {
@@ -649,7 +695,7 @@ class ProfilController extends Controller
                 Galeri::create([
                     'sumber_id' => $personel->id,
                     'path' => $path,
-                    'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                    'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($file, $path),
                     'kategori' => 'profil',
                     'is_watermark' => false,
                 ]);
@@ -739,7 +785,7 @@ class ProfilController extends Controller
                 Galeri::create([
                     'sumber_id' => $anggota->id,
                     'path' => $path,
-                    'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
+                    'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($file, $path),
                     'kategori' => 'profil',
                     'is_watermark' => false,
                 ]);

@@ -89,7 +89,7 @@ class AdminController extends Controller
             Galeri::create([
                 'sumber_id' => $user->id,
                 'path' => $path,
-                'nama_file' => uniqid().'_'.$request->file('foto')->getClientOriginalName(),
+                'nama_file' => uniqid().'_'.UploadHelper::namaFileAman($request->file('foto'), $path),
                 'kategori' => 'admin',
                 'is_watermark' => false,
             ]);

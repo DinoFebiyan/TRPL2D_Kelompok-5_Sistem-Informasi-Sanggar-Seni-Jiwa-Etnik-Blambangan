@@ -36,8 +36,8 @@ class LogAktivitasController extends Controller
             });
         }
 
-        // Jalankan pagination
-        $logs = $query->latest()->paginate(15)->withQueryString();
+        // Jalankan pagination; urutkan berdasarkan kolom waktu audit (BUG-84)
+        $logs = $query->orderByDesc('waktu')->orderByDesc('id')->paginate(15)->withQueryString();
         $logs->withPath(route('superadmin.log-aktivitas'));
         // FIX SINKRONISASI VARIABEL: Menggunakan nama variabel persis sesuai yang diminta code view Blade Anda
         $totalaktivitas = LogAktivitas::count();

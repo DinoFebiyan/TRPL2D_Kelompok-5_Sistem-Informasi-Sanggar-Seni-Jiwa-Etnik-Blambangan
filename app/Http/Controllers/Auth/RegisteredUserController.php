@@ -9,18 +9,18 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
 {
     /**
-     * Display the registration view.
+     * Registrasi publik dinonaktifkan (BUG-01/BUG-62).
      */
-    public function create(): View
+    public function create(): never
     {
-        return view('auth.register');
+        abort(404);
     }
 
     /**
@@ -34,17 +34,39 @@ class RegisteredUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            // Tambahkan validasi untuk field wajib lainnya
-            'peran' => ['required', 'string'],
             'no_handphone' => ['required', 'string', 'max:15'],
-            'g-recaptcha-response' => ['required'],
         ]);
+
+        // BUG-40: verifikasi reCAPTCHA di server bila fitur diaktifkan dan
+        // jangan pernah menerima `peran` dari input pengguna. Registrasi publik
+        // saat ini memang tidak memiliki rute, tetapi controller tetap diamankan.
+        if (config('services.recaptcha.enabled', true)) {
+            $request->validate([
+                'g-recaptcha-response' => ['required'],
+            ], [
+                'g-recaptcha-response.required' => 'Silakan centang reCAPTCHA terlebih dahulu.',
+            ]);
+
+            $response = Http::timeout(10)->asForm()->post(
+                'https://www.google.com/recaptcha/api/siteverify',
+                [
+                    'secret' => config('services.recaptcha.secret_key'),
+                    'response' => $request->input('g-recaptcha-response'),
+                ]
+            );
+
+            if (! ($response->json('success') ?? false)) {
+                throw ValidationException::withMessages([
+                    'g-recaptcha-response' => 'Verifikasi reCAPTCHA gagal.',
+                ]);
+            }
+        }
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'peran' => $request->peran,
+            'peran' => 'admin',
             'no_handphone' => $request->no_handphone,
             'status' => 'aktif',
         ]);
@@ -53,6 +75,6 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect('/admin/dashboard');
+        return redirect()->route('admin.dashboard');
     }
 }

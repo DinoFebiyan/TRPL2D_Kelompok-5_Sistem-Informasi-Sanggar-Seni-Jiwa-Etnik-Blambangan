@@ -4,7 +4,7 @@
 @section('header_title', 'Kelola Profil Sanggar')
 
 @section('content')
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
 <style>
     /* =========================================================
        OVERRIDE LAYOUT — buka gembok scroll horizontal
@@ -235,7 +235,7 @@
                     <tr>
                         <td>
                             <div class="prof-foto-frame">
-                                <img src="{{ $item->galeri->isNotEmpty() ? asset('storage/' . $item->galeri->first()->path) : 'https://ui-avatars.com/api/?name='.urlencode($item->nama) }}">
+                                <img src="{{ $item->galeri->isNotEmpty() ? asset('storage/' . $item->galeri->first()->path) : \App\Support\Avatar::dataUri($item->nama) }}">
                             </div>
                         </td>
                         <td style="font-weight:600">{{ $item->nama }}</td>
@@ -278,7 +278,7 @@
                     <tr>
                         <td>
                             <div class="prof-foto-frame">
-                                <img src="{{ $item->galeri->isNotEmpty() ? asset('storage/' . $item->galeri->first()->path) : 'https://ui-avatars.com/api/?name='.urlencode($item->nama) }}">
+                                <img src="{{ $item->galeri->isNotEmpty() ? asset('storage/' . $item->galeri->first()->path) : \App\Support\Avatar::dataUri($item->nama) }}">
                             </div>
                         </td>
                         <td style="font-weight:600">{{ $item->nama }}</td>

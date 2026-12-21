@@ -3,7 +3,7 @@
 @section('title', 'Profil Sanggar - Sanggar JEB')
 
 @push('styles')
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
 <style>
     body { background-color: #f4eae6; font-family: 'Poppins', sans-serif; }
     .container { width: 88%; max-width: 1200px; margin: 0 auto; }
@@ -116,7 +116,7 @@
 </style>
 
 @push('styles')
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
 <style>
     body { background-color: #f4eae6; font-family: 'Poppins', sans-serif; }
     .container { width: 88%; max-width: 1200px; margin: 0 auto; }
@@ -282,7 +282,7 @@
                 <div class="vm-card">
                     <h3>Misi</h3>
                     <div class="misi-text">
-                        {!! $profil->misi ?? 'Data misi belum diatur oleh admin.' !!}
+                        {!! nl2br(e($profil->misi ?? 'Data misi belum diatur oleh admin.')) !!}
                     </div>
                 </div>
             </div>

@@ -25,6 +25,8 @@ class Katalog extends Model
     // PERBAIKAN: Diubah menjadi HasMany agar satu produk katalog bisa memiliki banyak foto header sekaligus
     public function galeri(): HasMany
     {
-        return $this->hasMany(Galeri::class, 'sumber_id', 'id')->where('kategori', 'katalog');
+        return $this->hasMany(Galeri::class, 'sumber_id', 'id')
+            ->where('kategori', 'katalog')
+            ->where('sumber_type', self::class);
     }
 }

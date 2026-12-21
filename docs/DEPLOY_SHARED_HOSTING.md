@@ -137,7 +137,7 @@ MAIL_HOST=smtp.gmail.com
 MAIL_PORT=587
 MAIL_USERNAME=your@gmail.com
 MAIL_PASSWORD=your_app_password
-MAIL_ENCRYPTION=tls
+MAIL_SCHEME=
 MAIL_FROM_ADDRESS=no-reply@yourdomain.com
 MAIL_FROM_NAME="Jiwa Etnik Blambangan"
 
@@ -198,20 +198,19 @@ php artisan event:cache
 
 ---
 
-### 11. Queue Worker (optional — for background jobs)
+### 11. Queue Worker (opsional — untuk background jobs)
 
-If your hosting supports cron jobs, add this to your crontab:
+Jika hosting mendukung cron job, cukup tambahkan satu baris cron berikut:
 
 ```
 * * * * * cd /path/to/project && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-For queue workers, add:
-```
-* * * * * cd /path/to/project && php artisan queue:work --max-time=55 >> /dev/null 2>&1
-```
+`schedule:run` menjalankan backup mingguan dan worker antrean
+(`queue:work --stop-when-empty --max-time=55`) dengan penguncian
+`withoutOverlapping()` sehingga proses tidak saling tumpang tindih.
 
-If cron jobs are unavailable, set `QUEUE_CONNECTION=sync` in `.env` (jobs run immediately, no background processing).
+Jika cron jobs tidak tersedia, set `QUEUE_CONNECTION=sync` di `.env` (jobs run immediately, no background processing).
 
 ---
 

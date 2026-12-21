@@ -274,7 +274,7 @@
             </div>
             
             <div class="event-description">
-                {!! $event->deskripsi !!}
+                {!! nl2br(e($event->deskripsi ?? '')) !!}
             </div>
         </div>
 

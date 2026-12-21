@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\LogAktivitas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -49,10 +50,19 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+        $identitas = $user->email;
 
         Auth::logout();
 
         $user->delete();
+
+        // BUG-86: catat penghapusan akun sendiri; user_id null karena akun
+        // sudah tidak ada (FK log_aktivitas memakai nullOnDelete).
+        LogAktivitas::create([
+            'user_id' => null,
+            'aktivitas' => 'Menghapus akun sendiri: '.$identitas,
+            'waktu' => now(),
+        ]);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

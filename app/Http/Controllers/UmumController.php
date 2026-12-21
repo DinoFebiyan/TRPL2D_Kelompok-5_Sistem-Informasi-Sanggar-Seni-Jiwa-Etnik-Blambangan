@@ -15,27 +15,21 @@ class UmumController extends Controller
 {
     public function index()
     {
-        $profil = ProfilSanggar::first();
-        $katalogs = Katalog::inRandomOrder()->take(3)->get();
+        // BUG-77: eager-load relasi agar landing page tidak mengalami N+1.
+        $profil = ProfilSanggar::with(['logo', 'fotoPembina', 'headers'])->first();
+        $katalogs = Katalog::with('galeri')->inRandomOrder()->take(3)->get();
 
-        $beritaUtama = Berita::where('status', 'tayang')->latest()->first();
-        $beritaTerbaru = Berita::where('status', 'tayang')
+        $beritaUtama = Berita::with(['galeri', 'user'])->where('status', 'tayang')->latest()->first();
+        $beritaTerbaru = Berita::with(['galeri', 'user'])
+            ->where('status', 'tayang')
             ->where('id', '!=', $beritaUtama?->id)
             ->latest()
             ->take(3)
             ->get();
 
-        $kategoriPengecualian = ['pembina', 'admin', 'logo', 'header', 'profil'];
-
-        $galeri = Galeri::whereNotIn(\DB::raw('LOWER(kategori)'), $kategoriPengecualian)
-            ->where(function ($query) use ($kategoriPengecualian) {
-                foreach ($kategoriPengecualian as $keyword) {
-                    $query->where(\DB::raw('LOWER(path)'), 'not like', '%'.$keyword.'%');
-                }
-            })
-            ->inRandomOrder()
-            ->take(6)
-            ->get();
+        // Pakai scope publik yang sama dengan halaman daftar/detail galeri
+        // (BUG-98) agar berita non-tayang juga tidak tampil di beranda.
+        $galeri = Galeri::publik()->inRandomOrder()->take(6)->get();
 
         // BUG-22: landing page hanya menampilkan agenda event mendatang.
         $events = Event::mendatang()->orderBy('tanggal', 'asc')->take(3)->get();
@@ -147,8 +141,13 @@ class UmumController extends Controller
             $query->mendatang();
         }
 
-        $allEvents = $query->clone()->orderBy('tanggal', 'desc')->get();
-        $events = $query->orderBy('tanggal', 'desc')->paginate(3)->withQueryString();
+        // BUG-78/79: kalender publik dibatasi agar query tidak tumbuh tanpa batas.
+        $allEvents = (clone $query)
+            ->orderBy('tanggal', 'desc')
+            ->orderBy('id', 'desc')
+            ->take(200)
+            ->get();
+        $events = $query->orderBy('tanggal', 'desc')->orderBy('id', 'desc')->paginate(3)->withQueryString();
         $events->withPath(route('umum.event'));
 
         return view('umum.event.index', [
@@ -165,7 +164,7 @@ class UmumController extends Controller
 
         // BUG-22: rekomendasi event lain hanya dari agenda mendatang agar
         // event selesai/terlambat tidak dipromosikan sebagai acara mendatang.
-        $eventLainnya = Event::mendatang()
+        $eventLainnya = Event::with('galeri')->mendatang()
             ->where('id', '!=', $id)
             ->inRandomOrder()
             ->take(4)
@@ -217,15 +216,8 @@ class UmumController extends Controller
     {
         $profil = ProfilSanggar::with('headers')->first();
 
-        $query = Galeri::whereNotIn(\DB::raw('LOWER(kategori)'), ['logo', 'pembina', 'profil', 'header', 'admin'])
-            ->where(function ($q) {
-                $q->where('path', 'not like', '%personel%')
-                    ->where('path', 'not like', '%pembina%')
-                    ->where('nama_file', 'not like', '%pengurus%')
-                    ->where('nama_file', 'not like', '%pelatih%')
-                    ->where('nama_file', 'not like', '%pembina%')
-                    ->where('nama_file', 'not like', '%dummy%');
-            });
+        // BUG-98: daftar dan detail memakai aturan eksklusi yang sama.
+        $query = Galeri::publik();
 
         $search = $request->input('search');
         $categories = $request->input('kategori', []);
@@ -251,15 +243,9 @@ class UmumController extends Controller
     {
         $profil = ProfilSanggar::with('headers')->first();
 
-        // Detail harus memakai aturan eksklusi yang sama dengan daftar
-        // (BUG-90). Berita tidak tayang tidak boleh ikut terbaca.
-        $kategoriPengecualian = ['logo', 'pembina', 'profil', 'header', 'admin'];
-        $query = Galeri::whereNotIn(\DB::raw('LOWER(kategori)'), $kategoriPengecualian)
-            ->where(function ($q) use ($kategoriPengecualian) {
-                foreach ($kategoriPengecualian as $keyword) {
-                    $q->where(\DB::raw('LOWER(path)'), 'not like', '%'.$keyword.'%');
-                }
-            });
+        // Detail memakai aturan eksklusi yang sama dengan daftar
+        // (BUG-90/98), termasuk menyembunyikan foto berita non-tayang.
+        $query = Galeri::publik();
 
         $galeriUtama = (clone $query)
             ->with([

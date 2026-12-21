@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
 <title>@yield('title', 'Sanggar Tari Jiwa Etnik Blambangan')</title>
@@ -14,20 +15,23 @@
 <meta property="og:type" content="website">
 
 <!-- Schema.org JSON-LD -->
+@php
+    $jsonLd = [
+        '@context' => 'https://schema.org',
+        '@type' => 'PerformingGroup',
+        'name' => 'Sanggar Tari Jiwa Etnik Blambangan',
+        'url' => url('/'),
+        'description' => 'Sanggar Tari Jiwa Etnik Blambangan adalah sanggar tari tradisional di Banyuwangi.',
+        'address' => [
+            '@type' => 'PostalAddress',
+            'addressLocality' => 'Banyuwangi',
+            'addressRegion' => 'Jawa Timur',
+            'addressCountry' => 'ID',
+        ],
+    ];
+@endphp
 <script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@@type": "PerformingGroup",
-  "name": "Sanggar Tari Jiwa Etnik Blambangan",
-  "url": "{{ url('/') }}",
-  "description": "Sanggar Tari Jiwa Etnik Blambangan adalah sanggar tari tradisional di Banyuwangi.",
-  "address": {
-    "@@type": "PostalAddress",
-    "addressLocality": "Banyuwangi",
-    "addressRegion": "Jawa Timur",
-    "addressCountry": "ID"
-  }
-}
+@json($jsonLd)
 </script>
 
 @php
@@ -38,10 +42,7 @@
 @endphp
     
 <link rel="icon" type="image/jpeg" href="{{ $faviconUrl }}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
 
 <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }

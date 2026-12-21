@@ -10,8 +10,8 @@
 #
 #  Usage:
 #    Dev:        docker compose up            (uses 'dev' target)
-#    Staging:    docker compose -f docker-compose.staging.yml up
-#    Production: docker compose -f docker-compose.prod.yml up
+#    Staging:    docker compose -f compose.staging.yml up
+#    Production: docker compose -f compose.prod.yml up
 # =============================================================
 
 # -------------------------------------------------------------

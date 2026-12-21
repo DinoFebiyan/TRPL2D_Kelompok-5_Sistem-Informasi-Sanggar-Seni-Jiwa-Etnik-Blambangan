@@ -59,7 +59,7 @@ class PengaturanController extends Controller
         if ($request->hasFile('foto_profil')) {
             // Simpan file fisik foto baru ke disk public di dalam folder 'admin'
             $path = $request->file('foto_profil')->store('admin', 'public');
-            $namaFileBaru = uniqid().'_'.$request->file('foto_profil')->getClientOriginalName();
+            $namaFileBaru = uniqid().'_'.UploadHelper::namaFileAman($request->file('foto_profil'), $path);
 
             // Cek apakah user sudah memiliki relasi foto di tabel galeri
             if ($user->galeri) {
