@@ -7,43 +7,68 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 use ZipArchive;
 
 class TC_BKP_001_BackupRestoreTest extends TestCase
 {
-    private string $temporaryPath;
+    private ?string $temporaryPath = null;
 
     private string $databaseFile = '';
+
+    private string $connection = '';
+
+    private mixed $originalDefaultConnection = null;
+
+    private mixed $originalSqliteDatabase = null;
+
+    private ?string $originalDatabasePath = null;
+
+    private ?string $originalStoragePath = null;
+
+    private mixed $originalPublicRoot = null;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->temporaryPath = sys_get_temp_dir().DIRECTORY_SEPARATOR.'jeb-backup-'.Str::uuid()->toString();
+        $this->originalDefaultConnection = config('database.default');
+        $this->originalSqliteDatabase = config('database.connections.sqlite.database');
+        $this->originalDatabasePath = $this->app->databasePath();
+        $this->originalStoragePath = $this->app->storagePath();
+        $this->originalPublicRoot = config('filesystems.disks.public.root');
 
-        File::makeDirectory($this->temporaryPath.DIRECTORY_SEPARATOR.'database', 0755, true);
+        $this->temporaryPath = sys_get_temp_dir().DIRECTORY_SEPARATOR.'jeb-backup-'.Str::uuid()->toString();
+        $databaseDir = $this->temporaryPath.DIRECTORY_SEPARATOR.'database';
+        $storageDir = $this->temporaryPath.DIRECTORY_SEPARATOR.'storage';
+        $publicDir = $storageDir.DIRECTORY_SEPARATOR.'app'.DIRECTORY_SEPARATOR.'public';
+
+        File::makeDirectory($databaseDir, 0755, true);
         File::makeDirectory(
-            $this->temporaryPath.DIRECTORY_SEPARATOR.'storage'.DIRECTORY_SEPARATOR.'app'.DIRECTORY_SEPARATOR.'backups',
+            $storageDir.DIRECTORY_SEPARATOR.'app'.DIRECTORY_SEPARATOR.'backups',
             0755,
             true
         );
+        File::makeDirectory($publicDir, 0755, true);
 
-        // Arahkan storage_path() ke folder sementara agar file cadangan tidak
-        // tercampur dengan file aplikasi yang asli.
-        $this->app->useStoragePath($this->temporaryPath.DIRECTORY_SEPARATOR.'storage');
+        // BUG-12: isolasi seluruh storage dan disk public agar backup/restore
+        // tidak menyentuh file media milik aplikasi yang asli.
+        $this->app->useStoragePath($storageDir);
+        config()->set('filesystems.disks.public.root', $publicDir);
+        Storage::forgetDisk('public');
 
-        $connection = config('database.default', 'sqlite');
+        $this->connection = (string) config('database.default', 'sqlite');
 
-        if (in_array($connection, ['sqlite'], true)) {
+        if ($this->connection === 'sqlite') {
             if (! extension_loaded('pdo_sqlite')) {
-                $this->markTestSkipped('Ekstensi pdo_sqlite tidak tersedia di lingkungan pengujian ini.');
+                $this->lewatiTestDenganPembersihan('Ekstensi pdo_sqlite tidak tersedia di lingkungan pengujian ini.');
             }
 
             // Arahkan database_path() ke folder sementara agar perintah
             // backup/restore tidak menyentuh database aplikasi yang asli.
-            $this->app->useDatabasePath($this->temporaryPath.DIRECTORY_SEPARATOR.'database');
+            $this->app->useDatabasePath($databaseDir);
 
             $this->databaseFile = database_path('database.sqlite');
             File::put($this->databaseFile, '');
@@ -62,46 +87,101 @@ class TC_BKP_001_BackupRestoreTest extends TestCase
             return;
         }
 
-        $driver = config("database.connections.{$connection}.driver", $connection);
+        $driver = config("database.connections.{$this->connection}.driver", $this->connection);
 
         if (in_array($driver, ['mysql', 'mariadb'], true) && ! extension_loaded('pdo_mysql')) {
-            $this->markTestSkipped('Ekstensi pdo_mysql tidak tersedia di lingkungan pengujian ini.');
+            $this->lewatiTestDenganPembersihan('Ekstensi pdo_mysql tidak tersedia di lingkungan pengujian ini.');
         }
 
         try {
             // Untuk MySQL/MariaDB gunakan koneksi uji yang aktif dari konfigurasi.
-            DB::purge($connection);
-            DB::reconnect($connection);
-            DB::connection($connection)->getPdo();
+            DB::purge($this->connection);
+            DB::reconnect($this->connection);
+            DB::connection($this->connection)->getPdo();
         } catch (\Throwable $e) {
-            $this->markTestSkipped('Koneksi database uji ['.$connection.'] tidak tersedia: '.$e->getMessage());
+            $this->lewatiTestDenganPembersihan('Koneksi database uji ['.$this->connection.'] tidak tersedia: '.$e->getMessage());
         }
 
         $this->artisan('migrate:fresh', [
-            '--database' => $connection,
+            '--database' => $this->connection,
             '--force' => true,
         ])->assertExitCode(0);
     }
 
     protected function tearDown(): void
     {
-        // BUG-25: test ini menjalankan migrate:fresh + restore di luar
-        // transaksi RefreshDatabase. Reset state statis agar test berikutnya
-        // tidak mewarisi data hasil restore.
-        RefreshDatabaseState::$migrated = false;
+        try {
+            // BUG-12: bersihkan data hasil restore pada database uji non-SQLite
+            // meskipun assertion gagal. Database SQLite memakai file sementara
+            // yang dihapus bersama folder temporary.
+            if ($this->app && $this->connection !== '' && ! in_array($this->connection, ['sqlite'], true)) {
+                $this->bersihkanDatabaseUji();
+            }
+        } finally {
+            $this->pulihkanLingkungan();
 
-        $connection = config('database.default', 'sqlite');
+            // BUG-25: reset state statis agar test berikutnya tidak mewarisi
+            // database/transaksi dari test backup/restore ini.
+            RefreshDatabaseState::$migrated = false;
+            RefreshDatabaseState::$inMemoryConnections = [];
 
-        if (in_array($connection, ['sqlite'], true) && extension_loaded('pdo_sqlite')) {
-            DB::disconnect('sqlite');
-            DB::purge('sqlite');
+            parent::tearDown();
+        }
+    }
+
+    private function lewatiTestDenganPembersihan(string $pesan): void
+    {
+        $this->pulihkanLingkungan();
+        $this->connection = '';
+        $this->temporaryPath = null;
+        $this->markTestSkipped($pesan);
+    }
+
+    private function bersihkanDatabaseUji(): void
+    {
+        DB::purge($this->connection);
+        DB::reconnect($this->connection);
+
+        $this->artisan('migrate:fresh', [
+            '--database' => $this->connection,
+            '--force' => true,
+        ])->assertExitCode(0);
+    }
+
+    private function pulihkanLingkungan(): void
+    {
+        if ($this->app) {
+            if ($this->connection !== '') {
+                DB::disconnect($this->connection);
+                DB::purge($this->connection);
+            }
+
+            if ($this->originalDefaultConnection !== null) {
+                config()->set('database.default', $this->originalDefaultConnection);
+            }
+
+            if ($this->originalSqliteDatabase !== null) {
+                config()->set('database.connections.sqlite.database', $this->originalSqliteDatabase);
+            }
+
+            if ($this->originalDatabasePath !== null) {
+                $this->app->useDatabasePath($this->originalDatabasePath);
+            }
+
+            if ($this->originalStoragePath !== null) {
+                $this->app->useStoragePath($this->originalStoragePath);
+            }
+
+            if ($this->originalPublicRoot !== null) {
+                config()->set('filesystems.disks.public.root', $this->originalPublicRoot);
+            }
+
+            Storage::forgetDisk('public');
         }
 
-        if (isset($this->temporaryPath) && File::isDirectory($this->temporaryPath)) {
+        if ($this->temporaryPath !== null && File::isDirectory($this->temporaryPath)) {
             File::deleteDirectory($this->temporaryPath);
         }
-
-        parent::tearDown();
     }
 
     public function test_bkp_001_backup_dan_restore_database(): void
@@ -110,7 +190,9 @@ class TC_BKP_001_BackupRestoreTest extends TestCase
         Event::factory()->count(2)->create(['user_id' => $user->id]);
 
         // Siapkan satu file media agar restore media juga teruji.
-        $publicDir = storage_path('app/public');
+        $publicDir = (string) config('filesystems.disks.public.root');
+        $this->assertNotSame('', $publicDir);
+        $this->assertStringStartsWith($this->temporaryPath.DIRECTORY_SEPARATOR, $publicDir);
         File::ensureDirectoryExists($publicDir);
         File::put($publicDir.'/media-uji.txt', 'konten-media-uji');
 
@@ -138,6 +220,12 @@ class TC_BKP_001_BackupRestoreTest extends TestCase
             'Ukuran berkas backup harus lebih dari 0.'
         );
 
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($latestBackup->getPathname()) === true);
+        $this->assertNotFalse($zip->locateName('database.sqlite'));
+        $this->assertNotFalse($zip->locateName('storage/media-uji.txt'));
+        $zip->close();
+
         $initialCount = Event::count();
 
         Event::query()->delete();
@@ -149,6 +237,11 @@ class TC_BKP_001_BackupRestoreTest extends TestCase
             $afterDeleteCount,
             'Jumlah record tidak berkurang setelah penghapusan.'
         );
+
+        // Ubah media setelah backup agar restore benar-benar diuji memulihkan
+        // isi arsip dan mengganti media yang ada saat ini.
+        File::delete($publicDir.'/media-uji.txt');
+        File::put($publicDir.'/penanda-sementara.txt', 'harus hilang setelah restore');
 
         // Tutup koneksi agar berkas SQLite bisa ditimpa oleh perintah restore.
         $connection = config('database.default', 'sqlite');
@@ -169,8 +262,10 @@ class TC_BKP_001_BackupRestoreTest extends TestCase
             'Jumlah record setelah restore tidak sesuai.'
         );
 
+        $this->assertTrue(User::whereKey($user->id)->exists());
         $this->assertFileExists($publicDir.'/media-uji.txt');
         $this->assertSame('konten-media-uji', File::get($publicDir.'/media-uji.txt'));
+        $this->assertFileDoesNotExist($publicDir.'/penanda-sementara.txt');
     }
 
     public function test_bkp_002_restore_menolak_zip_tanpa_database_dan_tidak_menghapus_media(): void

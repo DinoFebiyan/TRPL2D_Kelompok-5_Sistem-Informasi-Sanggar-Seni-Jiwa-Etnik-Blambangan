@@ -95,9 +95,10 @@ Sebelumnya, dokumentasi dan informasi sanggar tersebar di berbagai platform medi
    DB_USERNAME=jeb_user
    DB_PASSWORD=secret
    ```
-   Nilai di atas mengikuti `.env.example` dan `compose.*.yml`. Jika ingin
-   menjalankan test lokal tanpa MySQL, gunakan `DB_CONNECTION=sqlite` dan
-   `DB_DATABASE=database/testing.sqlite` khusus di lingkungan test.
+   Nilai di atas mengikuti `.env.example` dan `compose.*.yml`. Suite PHPUnit
+   default (`phpunit.xml`) sudah memakai SQLite in-memory sehingga test lokal
+   tidak membutuhkan MySQL. Untuk menjalankan test terhadap MySQL, gunakan
+   `php vendor/bin/phpunit -c phpunit.mysql.xml` dengan database uji `sanggar_test`.
 
 7. **Konfigurasi akun seeder (wajib)**
 
