@@ -366,7 +366,7 @@
         <a href="{{ url('/superadmin/kelola-event') }}" class="stat-card" style="text-decoration: none; color: inherit;">
             <div class="stat-info">
                 <p>Total Event</p>
-                <h2>{{ $eventMendatangCount ?? 0 }}</h2>
+                <h2>{{ $totalEvent ?? 0 }}</h2>
             </div>
             <div class="stat-icon emas"><i class="fas fa-calendar-alt"></i></div>
         </a>

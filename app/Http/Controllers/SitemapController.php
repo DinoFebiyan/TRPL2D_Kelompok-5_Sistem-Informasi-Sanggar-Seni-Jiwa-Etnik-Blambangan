@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Berita;
 use App\Models\Event;
 use App\Models\Katalog;
-use Illuminate\Http\Response;
 
 class SitemapController extends Controller
 {
@@ -20,7 +19,7 @@ class SitemapController extends Controller
             ['loc' => url('/galeri'), 'priority' => '0.8'],
         ];
 
-        $berita = Berita::latest()->get();
+        $berita = Berita::where('status', 'tayang')->latest()->get();
         $event = Event::latest()->get();
         $katalog = Katalog::all();
 

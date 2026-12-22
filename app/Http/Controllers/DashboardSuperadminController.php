@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Berita;
 use App\Models\Event;
 use App\Models\Katalog;
-use App\Models\User;
 use App\Models\LogAktivitas;
+use App\Models\User;
 use Carbon\Carbon;
 
 class DashboardSuperadminController extends Controller
@@ -16,13 +16,13 @@ class DashboardSuperadminController extends Controller
         Carbon::setLocale('id');
 
         // 1. Query untuk 4 Kartu Metrik Utama di Bagian Atas
-        $eventMendatangCount = Event::where('status', 'belum selesai')->count();
+        $totalEvent = Event::count();
         $beritaTayangCount = Berita::where('status', 'tayang')->count();
         $totalKatalogCount = Katalog::count();
         $totalAdmin = User::where('peran', 'admin')->count();
 
-        // 2. Query untuk Tabel Kiri: 5 Event Terdekat yang Belum Selesai
-        $upcomingEvents = Event::where('status', 'belum selesai')
+        // 2. Query untuk Tabel Kiri: 10 Event Terdekat yang Belum Selesai
+        $upcomingEvents = Event::mendatang()
             ->orderBy('tanggal', 'asc')
             ->take(10)
             ->get();
@@ -35,7 +35,7 @@ class DashboardSuperadminController extends Controller
 
         // 4. Melempar semua data ke view dashboard superadmin
         return view('kelola.dashboardSuperadmin', compact(
-            'eventMendatangCount',
+            'totalEvent',
             'beritaTayangCount',
             'totalKatalogCount',
             'totalAdmin',
