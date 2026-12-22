@@ -1,12 +1,11 @@
 <?php
 
-namespace Tests\Feature;
-
-use PHPUnit\Framework\Attributes\Test;
+namespace Tests\Feature\unit;
 
 use App\Models\Galeri;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class GaleriFilterPublikTest extends TestCase
@@ -20,7 +19,7 @@ class GaleriFilterPublikTest extends TestCase
         Storage::fake('public');
     }
 
-#[Test]
+    #[Test]
     public function tc_gal_004_filter_galeri_publik_berdasarkan_kategori()
     {
         $pathEvent = 'galeri/filter_event_unik.jpg';
@@ -30,18 +29,18 @@ class GaleriFilterPublikTest extends TestCase
         Storage::disk('public')->put($pathKatalog, 'konten gambar katalog');
 
         Galeri::create([
-            'sumber_id'    => 1,
-            'path'         => $pathEvent,
-            'nama_file'    => 'filter_event_unik.jpg',
-            'kategori'     => 'event',
+            'sumber_id' => 1,
+            'path' => $pathEvent,
+            'nama_file' => 'filter_event_unik.jpg',
+            'kategori' => 'event',
             'is_watermark' => true,
         ]);
 
         Galeri::create([
-            'sumber_id'    => 2,
-            'path'         => $pathKatalog,
-            'nama_file'    => 'filter_katalog_unik.jpg',
-            'kategori'     => 'katalog',
+            'sumber_id' => 2,
+            'path' => $pathKatalog,
+            'nama_file' => 'filter_katalog_unik.jpg',
+            'kategori' => 'katalog',
             'is_watermark' => true,
         ]);
 

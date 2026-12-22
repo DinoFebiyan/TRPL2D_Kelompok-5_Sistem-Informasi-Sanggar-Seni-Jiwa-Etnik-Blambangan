@@ -530,7 +530,7 @@
             <h5>{{ $lain->judul }}</h5>
             <p>{{ Str::limit(strip_tags($lain->isi_berita), 85) }}</p>
             <div class="lain-meta">
-              {{ \Carbon\Carbon::parse($lain->tgl_terbit)->translatedFormat('d M Y') }} • {{ $lain->user->name ?? 'Admin' }}
+              {{ \Carbon\Carbon::parse($lain->created_at)->translatedFormat('d M Y') }} • {{ $lain->user->name ?? 'Admin' }}
             </div>
           </div>
         </a>

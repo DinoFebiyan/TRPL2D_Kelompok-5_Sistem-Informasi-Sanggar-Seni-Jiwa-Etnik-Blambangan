@@ -1,13 +1,12 @@
 <?php
 
-namespace Tests\Feature;
-
-use PHPUnit\Framework\Attributes\Test;
+namespace Tests\Feature\unit;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class ProfilHeaderWatermarkTest extends TestCase
@@ -22,19 +21,19 @@ class ProfilHeaderWatermarkTest extends TestCase
 
         // Siapkan folder dan file dummy watermark di public path jika dibutuhkan oleh proses watermark
         $watermarkDir = public_path('img/watermark');
-        if (!file_exists($watermarkDir)) {
+        if (! file_exists($watermarkDir)) {
             mkdir($watermarkDir, 0777, true);
         }
-        
-        $dummyWatermarkPath = $watermarkDir . '/logo-jeb.png';
-        if (!file_exists($dummyWatermarkPath)) {
+
+        $dummyWatermarkPath = $watermarkDir.'/logo-jeb.png';
+        if (! file_exists($dummyWatermarkPath)) {
             $img = imagecreatetruecolor(100, 100);
             imagepng($img, $dummyWatermarkPath);
             imagedestroy($img);
         }
     }
 
-#[Test]
+    #[Test]
     public function tc_prf_005_memperbarui_foto_header_slideshow_berwatermark()
     {
         // Login sebagai superadmin
@@ -46,13 +45,13 @@ class ProfilHeaderWatermarkTest extends TestCase
 
         // Kirim request PUT ke route update profil dengan menyertakan header_files dan opsi watermark
         $response = $this->put(route('superadmin.update-profil'), [
-            'deskripsi'        => 'Deskripsi profil untuk uji header.',
-            'visi'             => 'Visi profil.',
-            'misi'             => 'Misi profil.',
-            'sejarah'          => 'Sejarah profil.',
+            'deskripsi' => 'Deskripsi profil untuk uji header.',
+            'visi' => 'Visi profil.',
+            'misi' => 'Misi profil.',
+            'sejarah' => 'Sejarah profil.',
             'sambutan_pembina' => 'Sambutan pembina.',
-            'header_files'     => [$fileHeader],
-            'is_watermark'     => 1, // Mengaktifkan opsi watermark untuk header
+            'header_files' => [$fileHeader],
+            'is_watermark' => 1, // Mengaktifkan opsi watermark untuk header
         ]);
 
         // Pastikan request berhasil dan diredirect (status 302)

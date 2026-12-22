@@ -2,9 +2,9 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\OtpController;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\BeritaController;
 use App\Http\Controllers\DashboardAdminController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardSuperadminController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\KatalogController;
@@ -13,8 +13,8 @@ use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\PengaturanSistemController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\UmumController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\UmumController;
 use Illuminate\Support\Facades\Route;
 
 // =========================================================================
@@ -118,7 +118,6 @@ Route::prefix('admin')->middleware(['admin.auth'])->group(function () {
     Route::delete('/kelola-profil/hapus-anggota/{id}', [ProfilController::class, 'hapusAnggota'])->name('admin.hapus-anggota');
     Route::get('/kelola-profil/edit-anggota/{id}', [ProfilController::class, 'editAnggota'])->name('admin.edit-anggota');
     Route::put('/kelola-profil/update-anggota/{id}', [ProfilController::class, 'updateAnggota'])->name('admin.update-anggota');
-
 
     // Pengaturan
     Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('admin.pengaturan');
@@ -239,4 +238,4 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('throttle:6,1');
 });
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Profil;
 
-use App\Models\ProfilSanggar;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;

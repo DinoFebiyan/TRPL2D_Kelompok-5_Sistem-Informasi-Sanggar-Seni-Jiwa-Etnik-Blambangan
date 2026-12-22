@@ -58,7 +58,7 @@ class TC_ADM_006_FilterStatusAkunAdminTest extends TestCase
 
         $this->actingAs($this->buatSuperadmin())
             ->get(route('superadmin.kelola-admin'))
-            ->assertViewHas('admins', fn($admins) => $admins->count() === 3)   // 3 admin tampil
+            ->assertViewHas('admins', fn ($admins) => $admins->count() === 3)   // 3 admin tampil
             ->assertViewHas('totalAdmin', 3)                                    // kartu total
             ->assertViewHas('activeAdmins', 2)                                  // kartu aktif
             ->assertViewHas('inactiveAdmins', 1);                               // kartu nonaktif

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\LogAktivitas;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\DataUji;

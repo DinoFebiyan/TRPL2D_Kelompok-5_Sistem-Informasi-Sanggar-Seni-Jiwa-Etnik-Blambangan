@@ -1,13 +1,12 @@
 <?php
 
-namespace Tests\Feature;
-
-use PHPUnit\Framework\Attributes\Test;
+namespace Tests\Feature\unit;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class WatermarkPengecualianTest extends TestCase
@@ -21,7 +20,7 @@ class WatermarkPengecualianTest extends TestCase
         Storage::fake('public');
     }
 
-#[Test]
+    #[Test]
     public function tc_wm_002_logo_dan_foto_pembina_tidak_diberi_watermark()
     {
         // Login sebagai admin/superadmin
@@ -34,9 +33,9 @@ class WatermarkPengecualianTest extends TestCase
         // Kirim request ke endpoint update profil/logo (sesuaikan dengan route di web.php milikmu)
         // Contoh menguji update profil yang memuat logo / foto pembina
         $response = $this->put(route('superadmin.update-profil'), [
-            'name'          => 'Sanggar Seni JEB',
-            'logo'          => $fileLogo,
-            'is_watermark'  => 0, // Memastikan opsi watermark dimatikan/tidak berlaku untuk logo
+            'name' => 'Sanggar Seni JEB',
+            'logo' => $fileLogo,
+            'is_watermark' => 0, // Memastikan opsi watermark dimatikan/tidak berlaku untuk logo
         ]);
 
         // Pastikan proses berhasil (redirect 302 atau status sukses)

@@ -519,8 +519,8 @@
                                 <input type="checkbox" name="status[]" value="tayang" onchange="syncCardVisual(this)" {{ in_array('tayang', request('status', [])) ? 'checked' : '' }}> 
                                 <span class="checkbox-label">Tayang</span>
                             </label>
-                            <label class="filter-checkbox-card {{ in_array('tidak tayang', request('status', [])) ? 'selected-box' : '' }}">
-                                <input type="checkbox" name="status[]" value="tidak tayang" onchange="syncCardVisual(this)" {{ in_array('tidak tayang', request('status', [])) ? 'checked' : '' }}> 
+                            <label class="filter-checkbox-card {{ in_array('tidak ditayangkan', request('status', [])) ? 'selected-box' : '' }}">
+                                <input type="checkbox" name="status[]" value="tidak ditayangkan" onchange="syncCardVisual(this)" {{ in_array('tidak ditayangkan', request('status', [])) ? 'checked' : '' }}> 
                                 <span class="checkbox-label">Tidak Ditayangkan</span>
                             </label>
                         </div>

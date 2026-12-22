@@ -5,7 +5,6 @@ namespace Tests\Feature\Event;
 use App\Models\Event;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class TC_EVT_006_FilterStatusEventPublikTest extends TestCase
@@ -21,7 +20,7 @@ class TC_EVT_006_FilterStatusEventPublikTest extends TestCase
             'user_id' => $admin->id,
             'nama' => 'Latihan Rutin Mingguan',
             'deskripsi' => 'Latihan rutin tari.',
-            'tanggal' => '2026-11-20',
+            'tanggal' => now()->addDays(2)->toDateString(),
             'jam' => '15:00',
             'lokasi' => 'Studio Sanggar',
             'kategori' => 'Pelatihan',
@@ -32,7 +31,7 @@ class TC_EVT_006_FilterStatusEventPublikTest extends TestCase
             'user_id' => $admin->id,
             'nama' => 'Festival Tari 2025',
             'deskripsi' => 'Festival akhir tahun.',
-            'tanggal' => '2025-12-10',
+            'tanggal' => now()->subDays(3)->toDateString(),
             'jam' => '08:00',
             'lokasi' => 'Pendopo Kabupaten',
             'kategori' => 'Pertunjukan',
@@ -43,7 +42,7 @@ class TC_EVT_006_FilterStatusEventPublikTest extends TestCase
         $responseFilter1->assertStatus(200);
         $responseFilter1->assertSee('Latihan Rutin Mingguan');
         $responseFilter1->assertDontSee('Festival Tari 2025');
-        
+
         $responseFilter2 = $this->get('/event?search=&status%5B%5D=selesai');
         $responseFilter2->assertStatus(200);
         $responseFilter2->assertSee('Festival Tari 2025');
@@ -59,11 +58,11 @@ class TC_EVT_006_FilterStatusEventPublikTest extends TestCase
         $responseComb2->assertStatus(200);
         $responseComb2->assertDontSee('Latihan Rutin Mingguan');
         $responseComb2->assertDontSee('Festival Tari 2025');
-        $responseComb2->assertSee('Belum ada event tersedia'); 
+        $responseComb2->assertSee('Belum ada event tersedia');
 
         $responseReset = $this->get('/event');
         $responseReset->assertStatus(200);
         $responseReset->assertSee('Latihan Rutin Mingguan');
-        $responseReset->assertSee('Festival Tari 2025');
+        $responseReset->assertDontSee('Festival Tari 2025');
     }
 }

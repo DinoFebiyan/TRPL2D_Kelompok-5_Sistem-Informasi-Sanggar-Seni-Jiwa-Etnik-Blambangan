@@ -5,6 +5,7 @@ namespace Tests\Unit\Ai;
 use App\Http\Controllers\BeritaController;
 use App\Models\Berita;
 use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
 use Tests\BeritaTestCase;
 
@@ -14,6 +15,7 @@ use Tests\BeritaTestCase;
 class TC_AI_004_PromptPenyesuaianDraftTest extends BeritaTestCase
 {
     private const PROMPT_1 = 'Buat kalimat lebih singkat, formal, dan tambahkan penekanan pada pelestarian budaya lokal';
+
     private const PROMPT_2 = 'Tambahkan satu paragraf penutup yang mengajak masyarakat menonton';
 
     private BeritaController $controller;
@@ -26,7 +28,7 @@ class TC_AI_004_PromptPenyesuaianDraftTest extends BeritaTestCase
         $this->controller = app(BeritaController::class);
     }
 
-    private function revisi(string $prompt): \Illuminate\Http\JsonResponse
+    private function revisi(string $prompt): JsonResponse
     {
         return $this->controller->generateAiBerita($this->requestDengan(
             ['judul' => '', 'jenis_berita' => 'Event', 'prompt' => $prompt],
@@ -79,9 +81,9 @@ class TC_AI_004_PromptPenyesuaianDraftTest extends BeritaTestCase
     {
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->bodyGemini('<p>x</p>'), 200)]);
 
-        $this->revisi("   Perpendek paragraf pertama   ");
+        $this->revisi('   Perpendek paragraf pertama   ');
 
-        Http::assertSent(fn (HttpRequest $r) => str_contains($this->teksPrompt($r), "\"Perpendek paragraf pertama\""));
+        Http::assertSent(fn (HttpRequest $r) => str_contains($this->teksPrompt($r), '"Perpendek paragraf pertama"'));
     }
 
     public function test_ai_004_langkah6_prompt_kosong_tanpa_catatan_perbaikan(): void

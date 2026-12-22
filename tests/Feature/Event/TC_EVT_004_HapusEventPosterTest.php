@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Event;
 
-use App\Models\User;
 use App\Models\Event;
 use App\Models\Galeri;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -42,12 +42,10 @@ class TC_EVT_004_HapusEventPosterTest extends TestCase
             'kategori' => 'event',
             'is_watermark' => 1,
         ]);
-        dump($path);
 
         Storage::disk('public')->assertExists($path);
         $this->assertDatabaseHas('event', ['id' => $event->id]);
         $this->assertDatabaseHas('galeri', ['sumber_id' => $event->id]);
-                
 
         $response = $this->actingAs($admin)->delete(route('superadmin.hapus-event', $event->id));
 

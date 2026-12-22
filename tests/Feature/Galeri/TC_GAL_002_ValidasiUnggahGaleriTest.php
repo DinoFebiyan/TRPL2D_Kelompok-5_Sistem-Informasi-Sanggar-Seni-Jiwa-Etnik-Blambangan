@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Galeri;
 
-use App\Models\Galeri;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;

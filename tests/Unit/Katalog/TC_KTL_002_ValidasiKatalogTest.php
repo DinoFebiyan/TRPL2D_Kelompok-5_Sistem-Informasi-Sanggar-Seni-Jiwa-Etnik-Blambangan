@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit;
+namespace Tests\Unit\Katalog;
 
 use App\Models\Katalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;

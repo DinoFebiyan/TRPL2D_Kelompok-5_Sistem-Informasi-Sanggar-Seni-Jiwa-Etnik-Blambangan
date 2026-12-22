@@ -1,12 +1,11 @@
 <?php
 
-namespace Tests\Feature;
-
-use PHPUnit\Framework\Attributes\Test;
+namespace Tests\Feature\unit;
 
 use App\Models\Galeri;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class WatermarkPublikTest extends TestCase
@@ -20,17 +19,17 @@ class WatermarkPublikTest extends TestCase
         Storage::fake('public');
     }
 
-#[Test]
+    #[Test]
     public function tc_wm_003_watermark_terlihat_pada_foto_di_halaman_publik()
     {
         $pathWatermark = 'galeri/foto_berwatermark_test.jpg';
         Storage::disk('public')->put($pathWatermark, 'konten gambar dummy');
 
         Galeri::create([
-            'sumber_id'    => 1,
-            'path'         => $pathWatermark,
-            'nama_file'    => 'foto_berwatermark_test.jpg',
-            'kategori'     => 'galeri',
+            'sumber_id' => 1,
+            'path' => $pathWatermark,
+            'nama_file' => 'foto_berwatermark_test.jpg',
+            'kategori' => 'galeri',
             'is_watermark' => true,
         ]);
 

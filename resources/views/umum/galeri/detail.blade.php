@@ -219,7 +219,7 @@
 
         } elseif ($kategoriTerpilih === 'berita' && isset($galeriUtama->berita)) {
             $judulTeks = $galeriUtama->berita->judul;
-            $tanggalTeks = \Carbon\Carbon::parse($galeriUtama->berita->tgl_terbit ?? $galeriUtama->berita->created_at)->translatedFormat('d F Y');
+            $tanggalTeks = \Carbon\Carbon::parse($galeriUtama->berita->created_at)->translatedFormat('d F Y');
             $lokasiTeks = 'Ditulis oleh: ' . ($galeriUtama->berita->user->name ?? 'Admin');
             $deskripsiTeks = strip_tags($galeriUtama->berita->isi_berita);
         }

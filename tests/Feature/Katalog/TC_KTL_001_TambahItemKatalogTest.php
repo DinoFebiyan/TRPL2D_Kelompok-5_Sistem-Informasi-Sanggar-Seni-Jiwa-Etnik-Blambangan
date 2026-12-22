@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\Katalog;
 
 use App\Models\Galeri;
 use App\Models\Katalog;

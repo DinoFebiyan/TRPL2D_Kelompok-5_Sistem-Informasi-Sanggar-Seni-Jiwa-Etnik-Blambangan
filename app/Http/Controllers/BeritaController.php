@@ -9,7 +9,10 @@ use App\Models\Berita;
 use App\Models\Galeri;
 use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
 
@@ -48,7 +51,6 @@ class BeritaController extends Controller
 
         Storage::disk('public')->makeDirectory('berita');
 
-
         // Simpan hasil watermark
         $image->save(
             Storage::disk('public')->path('berita/'.$filename)
@@ -84,7 +86,7 @@ class BeritaController extends Controller
         }
 
         $beritas = $query->latest()->paginate(10)->withQueryString();
-        $beritas->withPath(route('umum.berita'));
+        $beritas->withPath(url()->current());
         // Hitung total statistik riil data murni database
         $totalBerita = Berita::count();
         $ditayangkan = Berita::where('status', 'tayang')->count();
@@ -150,7 +152,7 @@ class BeritaController extends Controller
             'foto' => 'required|array',
             // PERBAIKAN (TD-N07): batas ukuran foto diubah dari max:4096 (4 MB) menjadi max:2048 (2 MB)
             'foto.*' => 'image|mimes:jpeg,png,jpg|max:2048',
-        // PERBAIKAN (TC-BRT-002): pakai pesan validasi bahasa Indonesia
+            // PERBAIKAN (TC-BRT-002): pakai pesan validasi bahasa Indonesia
         ], $this->pesanValidasiBerita());
 
         $request->merge(['isi' => SanitizeHelper::sanitize($request->isi)]);
@@ -244,7 +246,7 @@ class BeritaController extends Controller
             'foto.*' => 'image|mimes:jpeg,png,jpg|max:2048',
             'hapus_foto' => 'nullable|array',
             'hapus_foto.*' => 'exists:galeri,id',
-        // PERBAIKAN (TC-BRT-002): pakai pesan validasi bahasa Indonesia
+            // PERBAIKAN (TC-BRT-002): pakai pesan validasi bahasa Indonesia
         ], $this->pesanValidasiBerita());
 
         $request->merge(['isi' => SanitizeHelper::sanitize($request->isi)]);
@@ -319,7 +321,7 @@ class BeritaController extends Controller
     {
         $apiKey = config('services.gemini.key');
 
-        $response = \Illuminate\Support\Facades\Http::timeout(15)
+        $response = Http::timeout(15)
             ->withHeaders(['x-goog-api-key' => (string) $apiKey])
             ->get('https://generativelanguage.googleapis.com/v1beta/models');
 
@@ -364,72 +366,72 @@ class BeritaController extends Controller
     }
 
     public function generateAiBerita(Request $request)
-{
-    set_time_limit(180);
-    try {
-        // 1. Validasi input
-        $request->validate([
-            'judul'        => 'nullable|string|max:255',
-            'jenis_berita' => 'nullable|string',
-            'prompt'       => 'nullable|string',
-            // PERBAIKAN (TC-AI-001): foto sekarang WAJIB (sebelumnya nullable, sehingga request tanpa foto tetap dikirim ke Gemini)
-            'foto'         => 'required|array|min:1',
-            'foto.*'       => 'image|mimes:jpeg,png,jpg|max:2048',
-        // PERBAIKAN (TC-AI-001): pesan validasi bahasa Indonesia sesuai test case
-        ], [
-            'foto.required' => 'Foto berita wajib diunggah',
-            'foto.array'    => 'Foto berita wajib diunggah',
-            'foto.min'      => 'Foto berita wajib diunggah',
-            'foto.*.image'  => 'Format atau ukuran foto tidak sesuai',
-            'foto.*.mimes'  => 'Format atau ukuran foto tidak sesuai',
-            'foto.*.max'    => 'Format atau ukuran foto tidak sesuai',
-        ]);
+    {
+        set_time_limit(180);
+        try {
+            // 1. Validasi input
+            $request->validate([
+                'judul' => 'nullable|string|max:255',
+                'jenis_berita' => 'nullable|string',
+                'prompt' => 'nullable|string',
+                // PERBAIKAN (TC-AI-001): foto sekarang WAJIB (sebelumnya nullable, sehingga request tanpa foto tetap dikirim ke Gemini)
+                'foto' => 'required|array|min:1',
+                'foto.*' => 'image|mimes:jpeg,png,jpg|max:2048',
+                // PERBAIKAN (TC-AI-001): pesan validasi bahasa Indonesia sesuai test case
+            ], [
+                'foto.required' => 'Foto berita wajib diunggah',
+                'foto.array' => 'Foto berita wajib diunggah',
+                'foto.min' => 'Foto berita wajib diunggah',
+                'foto.*.image' => 'Format atau ukuran foto tidak sesuai',
+                'foto.*.mimes' => 'Format atau ukuran foto tidak sesuai',
+                'foto.*.max' => 'Format atau ukuran foto tidak sesuai',
+            ]);
 
-        $judul      = trim($request->input('judul', ''));
-        $jenis      = $request->input('jenis_berita') ?: 'Event / Pentas';
-        $promptUser = trim($request->input('prompt', ''));
-        $beritaTerdahulu = Berita::where('status', 'tayang')
-            ->latest()
-            ->take(5)
-            ->get(['judul', 'isi_berita']);
+            $judul = trim($request->input('judul', ''));
+            $jenis = $request->input('jenis_berita') ?: 'Event / Pentas';
+            $promptUser = trim($request->input('prompt', ''));
+            $beritaTerdahulu = Berita::where('status', 'tayang')
+                ->latest()
+                ->take(5)
+                ->get(['judul', 'isi_berita']);
 
-        $referensiKonteks = "";
-        if ($beritaTerdahulu->isNotEmpty()) {
-            $referensiKonteks .= "\n--- REFERENSI BERITA & GAYA PENULISAN UTUH DARI WEBSITE SAYA ---\n";
-            foreach ($beritaTerdahulu as $index => $b) {
-                // Ambil isi berita utuh (hanya dibersihkan dari tag HTML agar format prompt rapi)
-                $isiUtuh = strip_tags($b->isi_berita);
-                
-                $referensiKonteks .= "Contoh " . ($index + 1) . ":\n";
-                $referensiKonteks .= "Judul: {$b->judul}\n";
-                $referensiKonteks .= "Isi Lengkap:\n{$isiUtuh}\n\n";
+            $referensiKonteks = '';
+            if ($beritaTerdahulu->isNotEmpty()) {
+                $referensiKonteks .= "\n--- REFERENSI BERITA & GAYA PENULISAN UTUH DARI WEBSITE SAYA ---\n";
+                foreach ($beritaTerdahulu as $index => $b) {
+                    // Ambil isi berita utuh (hanya dibersihkan dari tag HTML agar format prompt rapi)
+                    $isiUtuh = strip_tags($b->isi_berita);
+
+                    $referensiKonteks .= 'Contoh '.($index + 1).":\n";
+                    $referensiKonteks .= "Judul: {$b->judul}\n";
+                    $referensiKonteks .= "Isi Lengkap:\n{$isiUtuh}\n\n";
+                }
+                $referensiKonteks .= "Pelajari gaya penulisan, alur cerita, pemilihan kata, dan struktur khas dari contoh-contoh berita utuh di atas agar berita baru ini terpersonalisasi sesuai karakter Sanggar Tari.\n";
             }
-            $referensiKonteks .= "Pelajari gaya penulisan, alur cerita, pemilihan kata, dan struktur khas dari contoh-contoh berita utuh di atas agar berita baru ini terpersonalisasi sesuai karakter Sanggar Tari.\n";
-        }
 
-        // 2. Ambil API Key
-        $apiKey = config('services.gemini.key');
-        if (empty($apiKey)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'GEMINI_API_KEY belum dikonfigurasi di file .env',
-            ], 500);
-        }
+            // 2. Ambil API Key
+            $apiKey = config('services.gemini.key');
+            if (empty($apiKey)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'GEMINI_API_KEY belum dikonfigurasi di file .env',
+                ], 500);
+            }
 
-        // 3. Susun Logika Judul & Prompt Tambahan
-        if (!empty($judul)) {
-            $instruksiJudul = "Gunakan judul berikut sebagai judul utama: '{$judul}'. Tuliskan judul ini dalam komentar HTML <!-- Judul Utama: {$judul} -->.";
-        } else {
-            $instruksiJudul = "Berikan 3 rekomendasi judul berita yang menarik. Tuliskan ketiga rekomendasi judul ini DALAM KOMENTAR HTML <!-- Rekomendasi Judul:\n1. ...\n2. ...\n3. ...\n-->.";
-        }
+            // 3. Susun Logika Judul & Prompt Tambahan
+            if (! empty($judul)) {
+                $instruksiJudul = "Gunakan judul berikut sebagai judul utama: '{$judul}'. Tuliskan judul ini dalam komentar HTML <!-- Judul Utama: {$judul} -->.";
+            } else {
+                $instruksiJudul = "Berikan 3 rekomendasi judul berita yang menarik. Tuliskan ketiga rekomendasi judul ini DALAM KOMENTAR HTML <!-- Rekomendasi Judul:\n1. ...\n2. ...\n3. ...\n-->.";
+            }
 
-        $instruksiTambahan = "";
-        if (!empty($promptUser)) {
-            $instruksiTambahan = "\nCatatan Perbaikan/Permintaan Tambahan dari Pengurus:\n\"{$promptUser}\"\nHarap sesuaikan narasi berita dengan memperhatikan permintaan tambahan di atas.";
-        }
+            $instruksiTambahan = '';
+            if (! empty($promptUser)) {
+                $instruksiTambahan = "\nCatatan Perbaikan/Permintaan Tambahan dari Pengurus:\n\"{$promptUser}\"\nHarap sesuaikan narasi berita dengan memperhatikan permintaan tambahan di atas.";
+            }
 
-        // 4. Susun Prompt Final (Diperbarui untuk Tipografi TinyMCE & Output Judul)
-$promptFinal = <<<PROMPT
+            // 4. Susun Prompt Final (Diperbarui untuk Tipografi TinyMCE & Output Judul)
+            $promptFinal = <<<PROMPT
 Kamu adalah seorang jurnalis senior untuk Sanggar Tari JEB. Analisis gambar yang diberikan (jika ada), lalu buatkan draf artikel berita yang menarik dan kaya akan tipografi HTML.
 
 Konteks/Kategori Kegiatan: {$jenis}
@@ -478,119 +480,119 @@ CONTOH STRUKTUR OUTPUT YANG DIHARAPKAN:
 <p>Paragraf penutup yang mengajak pembaca untuk terus mendukung pelestarian budaya...</p>
 PROMPT;
 
-// \Illuminate\Support\Facades\Log::info("=== PROMPT GEMINI LENGKAP ===");
-// \Illuminate\Support\Facades\Log::info($promptFinal);
-// \Illuminate\Support\Facades\Log::info("=============================");
+            // \Illuminate\Support\Facades\Log::info("=== PROMPT GEMINI LENGKAP ===");
+            // \Illuminate\Support\Facades\Log::info($promptFinal);
+            // \Illuminate\Support\Facades\Log::info("=============================");
 
-        // 5. Susun Array 'parts' (Teks + Multiple Gambar)
-        $parts = [
-            ['text' => $promptFinal]
-        ];
+            // 5. Susun Array 'parts' (Teks + Multiple Gambar)
+            $parts = [
+                ['text' => $promptFinal],
+            ];
 
-        // Process gambar yang diunggah
-        if ($request->hasFile('foto')) {
-            foreach ($request->file('foto') as $file) {
-                if ($file->isValid()) {
-                    $mimeType = $file->getMimeType();
-                    $base64Data = base64_encode(file_get_contents($file->getRealPath()));
-                    
-                    $parts[] = [
-                        'inline_data' => [
-                            'mime_type' => $mimeType,
-                            'data'      => $base64Data
-                        ]
-                    ];
-                }
-            }
-        }
+            // Process gambar yang diunggah
+            if ($request->hasFile('foto')) {
+                foreach ($request->file('foto') as $file) {
+                    if ($file->isValid()) {
+                        $mimeType = $file->getMimeType();
+                        $base64Data = base64_encode(file_get_contents($file->getRealPath()));
 
-        $payload = [
-            'contents' => [
-                ['parts' => $parts]
-            ],
-            'generationConfig' => [
-                'temperature'     => 0.7,
-                'maxOutputTokens' => 16384,
-            ],
-        ];
-
-        // 6. Daftar Model Fallback (Gunakan model yang resmi rilis)
-        $modelList = [
-        'gemini-2.5-flash',
-        'gemini-2.5-pro',
-        'gemini-2.5-flash-lite',
-        'gemini-3.5-flash',
-        'gemini-3.5-flash-lite',
-        'gemini-3.6-flash',
-        ];
-
-        $hasilGenerasi = null;
-        $errorTerakhir = null;
-
-        foreach ($modelList as $model) {
-            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
-
-            // TAMBAHKAN TRY-CATCH DI DALAM LOOP
-            try {
-                $response = \Illuminate\Support\Facades\Http::timeout(120)
-                    ->connectTimeout(10)
-                    ->withHeaders(['Content-Type' => 'application/json'])
-                    ->post($url, $payload);
-
-                if ($response->successful()) {
-                    $data = $response->json();
-                    $hasilGenerasi = $data['candidates'][0]['content']['parts'][0]['text'] ?? null;
-
-                    if (!empty($hasilGenerasi)) {
-                        break; // Jika sukses, keluar dari loop
+                        $parts[] = [
+                            'inline_data' => [
+                                'mime_type' => $mimeType,
+                                'data' => $base64Data,
+                            ],
+                        ];
                     }
-                } else {
-                    $errorTerakhir = "Model {$model} error: " . $response->body();
-                    \Illuminate\Support\Facades\Log::warning("Gemini {$model} gagal: " . $response->body());
                 }
-            } catch (\Exception $e) {
-                // Tangkap error cURL / Timeout di sini agar loop bisa lanjut ke model berikutnya
-                $errorTerakhir = "Gagal terhubung ke {$model}: " . $e->getMessage();
-                \Illuminate\Support\Facades\Log::error($errorTerakhir);
             }
-        }
 
-        if (empty($hasilGenerasi)) {
-            // PERBAIKAN (TC-AI-003): detail error API hanya dicatat di log, tidak dikirim ke browser
-            \Illuminate\Support\Facades\Log::error('Gemini gagal pada semua model. ' . ($errorTerakhir ?? ''));
+            $payload = [
+                'contents' => [
+                    ['parts' => $parts],
+                ],
+                'generationConfig' => [
+                    'temperature' => 0.7,
+                    'maxOutputTokens' => 16384,
+                ],
+            ];
+
+            // 6. Daftar Model Fallback (Gunakan model yang resmi rilis)
+            $modelList = [
+                'gemini-2.5-flash',
+                'gemini-2.5-pro',
+                'gemini-2.5-flash-lite',
+                'gemini-3.5-flash',
+                'gemini-3.5-flash-lite',
+                'gemini-3.6-flash',
+            ];
+
+            $hasilGenerasi = null;
+            $errorTerakhir = null;
+
+            foreach ($modelList as $model) {
+                $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
+
+                // TAMBAHKAN TRY-CATCH DI DALAM LOOP
+                try {
+                    $response = Http::timeout(120)
+                        ->connectTimeout(10)
+                        ->withHeaders(['Content-Type' => 'application/json'])
+                        ->post($url, $payload);
+
+                    if ($response->successful()) {
+                        $data = $response->json();
+                        $hasilGenerasi = $data['candidates'][0]['content']['parts'][0]['text'] ?? null;
+
+                        if (! empty($hasilGenerasi)) {
+                            break; // Jika sukses, keluar dari loop
+                        }
+                    } else {
+                        $errorTerakhir = "Model {$model} error: ".$response->body();
+                        Log::warning("Gemini {$model} gagal: ".$response->body());
+                    }
+                } catch (\Exception $e) {
+                    // Tangkap error cURL / Timeout di sini agar loop bisa lanjut ke model berikutnya
+                    $errorTerakhir = "Gagal terhubung ke {$model}: ".$e->getMessage();
+                    Log::error($errorTerakhir);
+                }
+            }
+
+            if (empty($hasilGenerasi)) {
+                // PERBAIKAN (TC-AI-003): detail error API hanya dicatat di log, tidak dikirim ke browser
+                Log::error('Gemini gagal pada semua model. '.($errorTerakhir ?? ''));
+
+                return response()->json([
+                    'success' => false,
+                    // PERBAIKAN (TC-AI-003): pesan informatif sesuai test case, status diganti dari 500 menjadi 503
+                    'message' => 'Gagal menghasilkan draft, silakan coba lagi atau tulis berita secara manual',
+                ], 503);
+            }
+
+            // 7. Clean Output
+            $cleanText = trim($hasilGenerasi);
+            $cleanText = str_replace(['```html', '```'], '', $cleanText);
+
+            return response()->json([
+                'success' => true,
+                'content' => trim($cleanText),
+            ]);
+
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                // PERBAIKAN (TC-AI-001): tampilkan pesan validasi pertama saja (sebelumnya 'Input tidak valid: ' + pesan Inggris Laravel)
+                'message' => $e->validator->errors()->first() ?: 'Input tidak valid',
+            ], 422);
+        } catch (\Throwable $e) {
+            Log::error('Gemini Generate Error: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                // PERBAIKAN (TC-AI-003): pesan informatif sesuai test case, status diganti dari 500 menjadi 503
-                'message' => 'Gagal menghasilkan draft, silakan coba lagi atau tulis berita secara manual',
-            ], 503);
+                // PERBAIKAN (keamanan): pesan exception tidak lagi dikirim ke browser, cukup tercatat di log
+                'message' => 'Terjadi kesalahan pada server, silakan coba lagi atau tulis berita secara manual',
+            ], 500);
         }
-
-        // 7. Clean Output
-        $cleanText = trim($hasilGenerasi);
-        $cleanText = str_replace(['```html', '```'], '', $cleanText);
-
-        return response()->json([
-            'success' => true,
-            'content' => trim($cleanText),
-        ]);
-
-    } catch (\Illuminate\Validation\ValidationException $e) {
-        return response()->json([
-            'success' => false,
-            // PERBAIKAN (TC-AI-001): tampilkan pesan validasi pertama saja (sebelumnya 'Input tidak valid: ' + pesan Inggris Laravel)
-            'message' => $e->validator->errors()->first() ?: 'Input tidak valid',
-        ], 422);
-    } catch (\Throwable $e) {
-        \Illuminate\Support\Facades\Log::error('Gemini Generate Error: ' . $e->getMessage());
-
-        return response()->json([
-            'success' => false,
-            // PERBAIKAN (keamanan): pesan exception tidak lagi dikirim ke browser, cukup tercatat di log
-            'message' => 'Terjadi kesalahan pada server, silakan coba lagi atau tulis berita secara manual',
-        ], 500);
     }
-}
 
     /**
      * Remove the specified resource from storage.

@@ -68,6 +68,10 @@ abstract class BeritaTestCase extends TestCase
     protected function keluarSebagaiPengunjung(): void
     {
         Auth::guard('web')->logout();
+
+        // Simulasikan logout sungguhan (sesi diinvalidasi) agar middleware
+        // auth.session tidak membandingkan hash password user sebelumnya.
+        session()->forget('password_hash_web');
     }
 
     // ------------------------------------------------------------------

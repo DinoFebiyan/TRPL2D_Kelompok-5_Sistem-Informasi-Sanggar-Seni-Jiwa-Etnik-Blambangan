@@ -37,13 +37,22 @@ class UmumController extends Controller
             ->take(6)
             ->get();
 
-        $events = Event::inRandomOrder()->take(3)->get();
+        // BUG-22: landing page hanya menampilkan agenda event mendatang.
+        $events = Event::mendatang()->orderBy('tanggal', 'asc')->take(3)->get();
 
         $blankDays = 5;
         $daysInMonth = 31;
-        $eventDays = Event::pluck('tanggal')->map(function ($tgl) {
-            return (int) Carbon::parse($tgl)->format('d');
-        })->toArray();
+        // BUG-22: kalender hanya menandai tanggal event mendatang pada bulan berjalan.
+        $eventDays = Event::mendatang()
+            ->whereMonth('tanggal', Carbon::now()->month)
+            ->whereYear('tanggal', Carbon::now()->year)
+            ->pluck('tanggal')
+            ->map(function ($tgl) {
+                return (int) Carbon::parse($tgl)->format('d');
+            })
+            ->unique()
+            ->values()
+            ->toArray();
 
         return view('umum.landing_page', compact(
             'profil',
@@ -104,7 +113,7 @@ class UmumController extends Controller
         $statuses = $request->input('status', []);
 
         $profil = ProfilSanggar::with('headers')->first();
-        $query = Event::query();
+        $query = Event::with('galeri');
 
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
@@ -113,8 +122,29 @@ class UmumController extends Controller
             });
         }
 
+        // BUG-22: tanpa filter, publik hanya melihat event mendatang. Filter
+        // "selesai" tetap tersedia untuk melihat arsip, sedangkan "belum
+        // selesai" memakai definisi kanonik mendatang (bukan event terlambat).
         if (! empty($statuses)) {
-            $query->whereIn('status', $statuses);
+            $query->where(function ($q) use ($statuses) {
+                $adaKondisi = false;
+
+                if (in_array('belum selesai', $statuses, true)) {
+                    $q->orWhere(fn ($sub) => $sub->mendatang());
+                    $adaKondisi = true;
+                }
+
+                if (in_array('selesai', $statuses, true)) {
+                    $q->orWhere('status', 'selesai');
+                    $adaKondisi = true;
+                }
+
+                if (! $adaKondisi) {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+        } else {
+            $query->mendatang();
         }
 
         $allEvents = $query->clone()->orderBy('tanggal', 'desc')->get();
@@ -133,7 +163,10 @@ class UmumController extends Controller
         $profil = ProfilSanggar::with('headers')->first();
         $event = Event::with('galeri')->findOrFail($id);
 
-        $eventLainnya = Event::where('id', '!=', $id)
+        // BUG-22: rekomendasi event lain hanya dari agenda mendatang agar
+        // event selesai/terlambat tidak dipromosikan sebagai acara mendatang.
+        $eventLainnya = Event::mendatang()
+            ->where('id', '!=', $id)
             ->inRandomOrder()
             ->take(4)
             ->get();
@@ -264,11 +297,11 @@ class UmumController extends Controller
         // Filter berdasarkan pencarian teks
         if (! empty($search)) {
             $personelQuery->where(function ($q) use ($search) {
-                $q->where('nama', 'like', '%' . $search . '%')
-                  ->orWhere('nia', 'like', '%' . $search . '%')
-                  ->orWhere('jabatan', 'like', '%' . $search . '%')
-                  ->orWhere('deskripsi', 'like', '%' . $search . '%')
-                  ->orWhere('prestasi', 'like', '%' . $search . '%');
+                $q->where('nama', 'like', '%'.$search.'%')
+                    ->orWhere('nia', 'like', '%'.$search.'%')
+                    ->orWhere('jabatan', 'like', '%'.$search.'%')
+                    ->orWhere('deskripsi', 'like', '%'.$search.'%')
+                    ->orWhere('prestasi', 'like', '%'.$search.'%');
             });
         }
 
@@ -277,7 +310,7 @@ class UmumController extends Controller
             $personelQuery->whereIn('peran', $peranFilters);
         }
 
-        $isFiltered = !empty($search) || !empty($peranFilters);
+        $isFiltered = ! empty($search) || ! empty($peranFilters);
 
         if ($isFiltered) {
             // Jika sedang melakukan pencarian/filter, tampilkan dalam satu pagination hasil pencarian

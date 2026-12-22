@@ -10,7 +10,6 @@ use App\Models\Galeri;
 use App\Models\LogAktivitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
@@ -22,10 +21,9 @@ class EventController extends Controller
      */
     private function simpanDenganWatermark($file)
     {
-        $manager = new ImageManager(new Driver());
+        $manager = new ImageManager(new Driver);
 
-        $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-
+        $filename = time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
 
         //  Baca gambar untuk diberi watermark
         $image = $manager->read($file->getRealPath());
@@ -41,9 +39,9 @@ class EventController extends Controller
         // directory is missing. Storage::fake() in tests only creates the root,
         // so create `event/` explicitly (BeritaController does the same).
         Storage::disk('public')->makeDirectory('event');
-        $image->save(Storage::disk('public')->path('event/' . $filename));  
+        $image->save(Storage::disk('public')->path('event/'.$filename));
 
-        return 'event/' . $filename;
+        return 'event/'.$filename;
     }
 
     /**
@@ -59,10 +57,10 @@ class EventController extends Controller
         // 1. Logika Global Search Multi Kolom
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
-                $q->where('nama', 'like', '%' . $search . '%')
-                    ->orWhere('lokasi', 'like', '%' . $search . '%')
-                    ->orWhere('kategori', 'like', '%' . $search . '%')
-                    ->orWhere('deskripsi', 'like', '%' . $search . '%');
+                $q->where('nama', 'like', '%'.$search.'%')
+                    ->orWhere('lokasi', 'like', '%'.$search.'%')
+                    ->orWhere('kategori', 'like', '%'.$search.'%')
+                    ->orWhere('deskripsi', 'like', '%'.$search.'%');
             });
         }
 
@@ -73,35 +71,25 @@ class EventController extends Controller
                     $q->orWhere('status', 'selesai');
                 }
                 if (in_array('belum selesai', $statuses)) {
-                    $q->orWhere(function ($sub) {
-                        $sub->where('status', 'belum selesai')
-                            ->where('tanggal', '>=', now()->toDateString());
-                    });
+                    $q->orWhere(fn ($sub) => $sub->mendatang());
                 }
                 if (in_array('terlambat', $statuses)) {
-                    $q->orWhere(function ($sub) {
-                        $sub->where('status', 'belum selesai')
-                            ->where('tanggal', '<', now()->toDateString());
-                    });
+                    $q->orWhere(fn ($sub) => $sub->terlambat());
                 }
             });
         }
 
         $events = $query->latest()->paginate(10)->withQueryString();
-        $events->withPath(route('umum.event'));
+        $events->withPath(url()->current());
         // Menghitung data statistik real data tanpa filter
         $totalEvent = Event::count();
         $selesai = Event::where('status', 'selesai')->count();
-        
+
         // Belum Selesai (yang belum lewat tanggal)
-        $belumSelesai = Event::where('status', 'belum selesai')
-            ->where('tanggal', '>=', now()->toDateString())
-            ->count();
+        $belumSelesai = Event::mendatang()->count();
 
         // Terlambat (belum selesai & tanggal sudah lewat)
-        $terlambat = Event::where('status', 'belum selesai')
-            ->where('tanggal', '<', now()->toDateString())
-            ->count();
+        $terlambat = Event::terlambat()->count();
 
         $role = auth()->user()->peran;
 
@@ -170,7 +158,7 @@ class EventController extends Controller
                     Galeri::create([
                         'sumber_id' => $event->id,
                         'path' => $path,
-                        'nama_file' => uniqid() . '_' . $file->getClientOriginalName(),
+                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
                         'kategori' => 'event',
                         'is_watermark' => true,
                     ]);
@@ -179,7 +167,7 @@ class EventController extends Controller
 
             LogAktivitas::create([
                 'user_id' => Auth::id(),
-                'aktivitas' => 'Menambahkan event baru: ' . $request->nama,
+                'aktivitas' => 'Menambahkan event baru: '.$request->nama,
                 'waktu' => now(),
             ]);
 
@@ -281,7 +269,7 @@ class EventController extends Controller
                     Galeri::create([
                         'sumber_id' => $event->id,
                         'path' => $path,
-                        'nama_file' => uniqid() . '_' . $file->getClientOriginalName(),
+                        'nama_file' => uniqid().'_'.$file->getClientOriginalName(),
                         'kategori' => 'event',
                         'is_watermark' => true,
                     ]);
@@ -290,7 +278,7 @@ class EventController extends Controller
 
             LogAktivitas::create([
                 'user_id' => Auth::id(),
-                'aktivitas' => 'Memperbarui data event: ' . $event->nama,
+                'aktivitas' => 'Memperbarui data event: '.$event->nama,
                 'waktu' => now(),
             ]);
         });
@@ -319,7 +307,7 @@ class EventController extends Controller
             if (Storage::disk('public')->exists($foto->path)) {
                 Storage::disk('public')->delete($foto->path);
             }
-            
+
             // Opsional: Hapus file asli saat event dihapus
             // $pathAsli = str_replace('watermark', 'asli', $foto->path);
             // if (Storage::disk('public')->exists($pathAsli)) {
@@ -333,7 +321,7 @@ class EventController extends Controller
 
         LogAktivitas::create([
             'user_id' => Auth::id(),
-            'aktivitas' => 'Menghapus event: ' . $namaEvent,
+            'aktivitas' => 'Menghapus event: '.$namaEvent,
             'waktu' => now(),
         ]);
 

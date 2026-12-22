@@ -4,8 +4,9 @@ namespace Tests\Unit\Ai;
 
 use App\Http\Controllers\BeritaController;
 use App\Models\Berita;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\BeritaTestCase;
@@ -26,7 +27,7 @@ class TC_AI_001_GenerateDraftGeminiTest extends BeritaTestCase
         $this->controller = app(BeritaController::class);
     }
 
-    private function requestAi(array $data = [], array $foto = []): \Illuminate\Http\Request
+    private function requestAi(array $data = [], array $foto = []): Request
     {
         return $this->requestDengan(
             array_merge(['judul' => '', 'jenis_berita' => 'Event', 'prompt' => ''], $data),

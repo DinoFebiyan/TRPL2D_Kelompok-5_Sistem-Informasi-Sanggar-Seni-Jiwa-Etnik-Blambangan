@@ -69,7 +69,6 @@ trait DataUji
         ], $override);
     }
 
-    
     protected function assertDitolak($response): void
     {
         $this->assertContains(

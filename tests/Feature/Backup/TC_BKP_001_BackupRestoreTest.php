@@ -4,10 +4,12 @@ namespace Tests\Feature\Backup;
 
 use App\Models\Event;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Tests\TestCase;
+use ZipArchive;
 
 class TC_BKP_001_BackupRestoreTest extends TestCase
 {
@@ -83,6 +85,11 @@ class TC_BKP_001_BackupRestoreTest extends TestCase
 
     protected function tearDown(): void
     {
+        // BUG-25: test ini menjalankan migrate:fresh + restore di luar
+        // transaksi RefreshDatabase. Reset state statis agar test berikutnya
+        // tidak mewarisi data hasil restore.
+        RefreshDatabaseState::$migrated = false;
+
         $connection = config('database.default', 'sqlite');
 
         if (in_array($connection, ['sqlite'], true) && extension_loaded('pdo_sqlite')) {
@@ -102,19 +109,28 @@ class TC_BKP_001_BackupRestoreTest extends TestCase
         $user = User::factory()->create();
         Event::factory()->count(2)->create(['user_id' => $user->id]);
 
+        // Siapkan satu file media agar restore media juga teruji.
+        $publicDir = storage_path('app/public');
+        File::ensureDirectoryExists($publicDir);
+        File::put($publicDir.'/media-uji.txt', 'konten-media-uji');
+
         $this->artisan('db:backup')
             ->assertExitCode(0);
 
         $backupDir = storage_path('app/backups');
 
-        $backupFiles = File::files($backupDir);
+        $backupFiles = collect(File::files($backupDir))
+            ->filter(fn ($file) => $file->getExtension() === 'zip')
+            ->sortBy(fn ($file) => $file->getFilename())
+            ->values();
 
-        $this->assertNotEmpty(
+        $this->assertCount(
+            1,
             $backupFiles,
             'Berkas cadangan gagal dibuat.'
         );
 
-        $latestBackup = end($backupFiles);
+        $latestBackup = $backupFiles->last();
 
         $this->assertGreaterThan(
             0,
@@ -152,5 +168,43 @@ class TC_BKP_001_BackupRestoreTest extends TestCase
             $restoredCount,
             'Jumlah record setelah restore tidak sesuai.'
         );
+
+        $this->assertFileExists($publicDir.'/media-uji.txt');
+        $this->assertSame('konten-media-uji', File::get($publicDir.'/media-uji.txt'));
+    }
+
+    public function test_bkp_002_restore_menolak_zip_tanpa_database_dan_tidak_menghapus_media(): void
+    {
+        $publicDir = storage_path('app/public');
+        File::ensureDirectoryExists($publicDir);
+        File::put($publicDir.'/penanda.txt', 'jangan-dihapus');
+
+        $zipPath = storage_path('app/backups/backup-tanpa-database.zip');
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true);
+        $zip->addFromString('catatan.txt', 'tidak ada file database');
+        $zip->close();
+
+        $this->artisan('db:restore', [
+            '--file' => 'backup-tanpa-database.zip',
+            '--force' => true,
+        ])
+            ->expectsOutputToContain('tidak berisi file database')
+            ->assertExitCode(1);
+
+        $this->assertFileExists($publicDir.'/penanda.txt');
+    }
+
+    public function test_bkp_003_restore_menolak_file_zip_rusak(): void
+    {
+        $zipPath = storage_path('app/backups/backup-rusak.zip');
+        File::put($zipPath, 'ini bukan file zip');
+
+        $this->artisan('db:restore', [
+            '--file' => 'backup-rusak.zip',
+            '--force' => true,
+        ])
+            ->expectsOutputToContain('Gagal membuka zip')
+            ->assertExitCode(1);
     }
 }

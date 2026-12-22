@@ -1,14 +1,13 @@
 <?php
 
-namespace Tests\Feature;
-
-use PHPUnit\Framework\Attributes\Test;
+namespace Tests\Feature\unit;
 
 use App\Models\Galeri;
 use App\Models\Personel;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class PersonelHapusTest extends TestCase
@@ -22,7 +21,7 @@ class PersonelHapusTest extends TestCase
         Storage::fake('public');
     }
 
-#[Test]
+    #[Test]
     public function tc_psn_004_menghapus_data_pengurus_berhasil()
     {
         $admin = User::factory()->create(['peran' => 'superadmin']);
@@ -32,19 +31,19 @@ class PersonelHapusTest extends TestCase
         Storage::disk('public')->put($pathFoto, 'konten foto pengurus');
 
         $pengurus = Personel::create([
-            'nia'          => 'PG-DEL-1',
-            'nama'         => 'Pengurus Akan Dihapus',
-            'jabatan'      => 'Bendahara',
+            'nia' => 'PG-DEL-1',
+            'nama' => 'Pengurus Akan Dihapus',
+            'jabatan' => 'Bendahara',
             'no_handphone' => '081234560001',
-            'status'       => 'aktif',
-            'peran'        => 'pengurus',
+            'status' => 'aktif',
+            'peran' => 'pengurus',
         ]);
 
         Galeri::create([
-            'sumber_id'    => $pengurus->id,
-            'path'         => $pathFoto,
-            'nama_file'    => 'hapus_pengurus.jpg',
-            'kategori'     => 'profil',
+            'sumber_id' => $pengurus->id,
+            'path' => $pathFoto,
+            'nama_file' => 'hapus_pengurus.jpg',
+            'kategori' => 'profil',
             'is_watermark' => false,
         ]);
 
@@ -58,19 +57,19 @@ class PersonelHapusTest extends TestCase
         ]);
     }
 
-#[Test]
+    #[Test]
     public function tc_psn_004_menghapus_data_pelatih_berhasil()
     {
         $admin = User::factory()->create(['peran' => 'superadmin']);
         $this->actingAs($admin);
 
         $pelatih = Personel::create([
-            'nia'          => 'PL-DEL-1',
-            'nama'         => 'Pelatih Akan Dihapus',
-            'jabatan'      => 'Pelatih Tari',
+            'nia' => 'PL-DEL-1',
+            'nama' => 'Pelatih Akan Dihapus',
+            'jabatan' => 'Pelatih Tari',
             'no_handphone' => '081234560002',
-            'status'       => 'aktif',
-            'peran'        => 'pelatih',
+            'status' => 'aktif',
+            'peran' => 'pelatih',
         ]);
 
         $response = $this->delete(route('superadmin.hapus-pelatih', $pelatih->id));

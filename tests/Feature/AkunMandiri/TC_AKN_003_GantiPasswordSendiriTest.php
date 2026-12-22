@@ -34,4 +34,35 @@ class TC_AKN_003_GantiPasswordSendiriTest extends TestCase
 
         $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
     }
+
+    public function test_akn_003_sesi_lain_dicabut_setelah_password_diubah(): void
+    {
+        $user = User::factory()->create();
+
+        // Pastikan sesi saat ini valid sebelum ganti password.
+        $this->actingAs($user)->get(route('profile.edit'))->assertOk();
+
+        $hashLama = $user->password;
+
+        $this->actingAs($user)
+            ->from(route('profile.edit'))
+            ->put('/password', [
+                'current_password' => 'password',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('profile.edit'));
+
+        // Sesi yang dipakai untuk mengganti password tetap aktif.
+        $this->get(route('profile.edit'))->assertOk();
+
+        // Sesi perangkat lain masih menyimpan hash password lama sehingga
+        // harus dipaksa logout oleh middleware auth.session.
+        $this->withSession(['password_hash_web' => $hashLama])
+            ->get(route('profile.edit'))
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+    }
 }

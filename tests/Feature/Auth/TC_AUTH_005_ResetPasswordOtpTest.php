@@ -24,6 +24,15 @@ class TC_AUTH_005_ResetPasswordOtpTest extends TestCase
     use RefreshDatabase;
 
     // ---------- LANGKAH 1: minta OTP ----------
+    public function test_auth_005_halaman_lupa_password_otp_menautkan_ke_login(): void
+    {
+        $response = $this->get(route('otp.forgot.form'));
+
+        $response->assertStatus(200);
+        $response->assertSee('href="'.route('login').'"', false);
+        $response->assertDontSee('href="/auth/login"', false);
+    }
+
     public function test_auth_005_langkah1_minta_otp_membuat_kode_dan_mengirim_email(): void
     {
         // ARRANGE: satu user dengan email tertentu.

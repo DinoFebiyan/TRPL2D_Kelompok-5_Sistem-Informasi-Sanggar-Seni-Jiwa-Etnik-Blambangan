@@ -7,6 +7,7 @@ use App\Models\Galeri;
 use App\Models\LogAktivitas;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
@@ -117,6 +118,9 @@ class PengaturanController extends Controller
         $user->update([
             'password' => Hash::make($request->password),
         ]);
+
+        // BUG-37: cabut sesi di perangkat/browser lain setelah password diubah.
+        Auth::logoutOtherDevices($request->password);
 
         // Mencatat log riwayat aktivitas sistem
         LogAktivitas::create([

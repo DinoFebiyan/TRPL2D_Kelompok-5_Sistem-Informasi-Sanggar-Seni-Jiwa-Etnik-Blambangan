@@ -38,10 +38,13 @@ class TC_AUTH_005_ResetPasswordTautanEmailTest extends TestCase
 
         $this->post('/forgot-password', ['email' => $user->email]);
 
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification) {
-            $response = $this->get('/reset-password/'.$notification->token);
+        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
+            $response = $this->get('/reset-password/'.$notification->token.'?email='.urlencode($user->email));
 
             $response->assertStatus(200);
+            $response->assertSee('action="'.route('password.store').'"', false);
+            $response->assertSee('name="token" value="'.$notification->token.'"', false);
+            $response->assertSee('name="email" value="'.$user->email.'"', false);
 
             return true;
         });

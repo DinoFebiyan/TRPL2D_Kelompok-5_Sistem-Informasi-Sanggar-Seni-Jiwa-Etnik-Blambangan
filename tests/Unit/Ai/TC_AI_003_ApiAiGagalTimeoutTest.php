@@ -6,6 +6,7 @@ use App\Http\Controllers\BeritaController;
 use App\Models\Berita;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -18,6 +19,7 @@ use Tests\BeritaTestCase;
 class TC_AI_003_ApiAiGagalTimeoutTest extends BeritaTestCase
 {
     private const JUMLAH_MODEL_FALLBACK = 6;
+
     private const PESAN_TC = 'Gagal menghasilkan draft, silakan coba lagi atau tulis berita secara manual';
 
     private BeritaController $controller;
@@ -30,7 +32,7 @@ class TC_AI_003_ApiAiGagalTimeoutTest extends BeritaTestCase
         $this->controller = app(BeritaController::class);
     }
 
-    private function generate(): \Illuminate\Http\JsonResponse
+    private function generate(): JsonResponse
     {
         return $this->controller->generateAiBerita($this->requestDengan(
             ['judul' => '', 'jenis_berita' => 'Event', 'prompt' => ''],
@@ -38,7 +40,7 @@ class TC_AI_003_ApiAiGagalTimeoutTest extends BeritaTestCase
         ));
     }
 
-    private function assertGagalTerkendali(\Illuminate\Http\JsonResponse $res): void
+    private function assertGagalTerkendali(JsonResponse $res): void
     {
         $json = $res->getData(true);
 

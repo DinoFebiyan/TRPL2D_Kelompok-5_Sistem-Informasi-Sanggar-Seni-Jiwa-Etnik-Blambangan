@@ -12,12 +12,11 @@ class TC_ADM_001_TambahAkunAdminTest extends TestCase
 
     public function test_adm_001_superadmin_dapat_menambahkan_admin()
     {
-        
+
         $superadmin = User::factory()->create([
             'peran' => 'superadmin',
         ]);
 
-        
         $this->actingAs($superadmin);
 
         $response = $this->post('/superadmin/kelola-admin/store', [
@@ -31,7 +30,6 @@ class TC_ADM_001_TambahAkunAdminTest extends TestCase
 
         $response->assertRedirect(route('superadmin.kelola-admin'));
 
-       
         $this->assertDatabaseHas('users', [
             'email' => 'adminbaru@gmail.com',
             'peran' => 'admin',

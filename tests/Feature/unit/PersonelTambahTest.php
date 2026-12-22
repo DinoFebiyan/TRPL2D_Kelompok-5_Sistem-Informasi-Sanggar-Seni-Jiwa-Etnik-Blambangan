@@ -1,14 +1,13 @@
 <?php
 
-namespace Tests\Feature;
-
-use PHPUnit\Framework\Attributes\Test;
+namespace Tests\Feature\unit;
 
 use App\Models\Personel;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class PersonelTambahTest extends TestCase
@@ -22,7 +21,7 @@ class PersonelTambahTest extends TestCase
         Storage::fake('public');
     }
 
-#[Test]
+    #[Test]
     public function tc_psn_001_menambah_data_pengurus_berhasil()
     {
         $admin = User::factory()->create(['peran' => 'superadmin']);
@@ -32,38 +31,38 @@ class PersonelTambahTest extends TestCase
 
         // Sesuaikan nama route jika di routes/web.php menggunakan penamaan lain
         $response = $this->post(route('superadmin.store-pengurus'), [
-            'nia'       => 'PG-001',
-            'nama'      => 'Budi Santoso',
-            'jabatan'   => 'Sekretaris Sanggar',
+            'nia' => 'PG-001',
+            'nama' => 'Budi Santoso',
+            'jabatan' => 'Sekretaris Sanggar',
             'instagram' => '@budisantoso',
-            'no_hp'     => '081234567890',
-            'status'    => 'aktif',
-            'foto'      => [$fotoPengurus],
+            'no_hp' => '081234567890',
+            'status' => 'aktif',
+            'foto' => [$fotoPengurus],
         ]);
 
         $response->assertStatus(302);
         $response->assertRedirect(route('superadmin.kelola-profil'));
 
         $this->assertDatabaseHas('personel', [
-            'nia'          => 'PG-001',
-            'nama'         => 'Budi Santoso',
-            'jabatan'      => 'Sekretaris Sanggar',
+            'nia' => 'PG-001',
+            'nama' => 'Budi Santoso',
+            'jabatan' => 'Sekretaris Sanggar',
             'no_handphone' => '081234567890',
-            'status'       => 'aktif',
-            'peran'        => 'pengurus',
+            'status' => 'aktif',
+            'peran' => 'pengurus',
         ]);
 
         $personel = Personel::where('nama', 'Budi Santoso')->first();
         $this->assertNotNull($personel);
 
         $this->assertDatabaseHas('galeri', [
-            'sumber_id'    => $personel->id,
-            'kategori'     => 'profil',
+            'sumber_id' => $personel->id,
+            'kategori' => 'profil',
             'is_watermark' => 0,
         ]);
     }
 
-#[Test]
+    #[Test]
     public function tc_psn_001_menambah_data_pelatih_berhasil()
     {
         $admin = User::factory()->create(['peran' => 'superadmin']);
@@ -73,33 +72,33 @@ class PersonelTambahTest extends TestCase
 
         // Sesuaikan nama route jika di routes/web.php menggunakan penamaan lain
         $response = $this->post(route('superadmin.store-pelatih'), [
-            'nia'       => 'PL-001',
-            'nama'      => 'Sari Wulandari',
-            'jabatan'   => 'Pelatih Tari Tradisional',
+            'nia' => 'PL-001',
+            'nama' => 'Sari Wulandari',
+            'jabatan' => 'Pelatih Tari Tradisional',
             'instagram' => '@sariwulandari',
-            'no_hp'     => '081987654321',
-            'status'    => 'aktif',
-            'foto'      => [$fotoPelatih],
+            'no_hp' => '081987654321',
+            'status' => 'aktif',
+            'foto' => [$fotoPelatih],
         ]);
 
         $response->assertStatus(302);
         $response->assertRedirect(route('superadmin.kelola-profil'));
 
         $this->assertDatabaseHas('personel', [
-            'nia'          => 'PL-001',
-            'nama'         => 'Sari Wulandari',
-            'jabatan'      => 'Pelatih Tari Tradisional',
+            'nia' => 'PL-001',
+            'nama' => 'Sari Wulandari',
+            'jabatan' => 'Pelatih Tari Tradisional',
             'no_handphone' => '081987654321',
-            'status'       => 'aktif',
-            'peran'        => 'pelatih',
+            'status' => 'aktif',
+            'peran' => 'pelatih',
         ]);
 
         $personel = Personel::where('nama', 'Sari Wulandari')->first();
         $this->assertNotNull($personel);
 
         $this->assertDatabaseHas('galeri', [
-            'sumber_id'    => $personel->id,
-            'kategori'     => 'profil',
+            'sumber_id' => $personel->id,
+            'kategori' => 'profil',
             'is_watermark' => 0,
         ]);
     }

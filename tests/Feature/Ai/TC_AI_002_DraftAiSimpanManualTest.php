@@ -16,6 +16,7 @@ use Tests\BeritaTestCase;
 class TC_AI_002_DraftAiSimpanManualTest extends BeritaTestCase
 {
     private const JUDUL_EDIT = 'Pentas Gandrung Meriahkan Festival Budaya';
+
     private const ISI_TAMBAHAN = 'Sanggar JEB mengajak generasi muda melestarikan budaya lokal.';
 
     public function test_ai_002_draft_tampil_di_publik_setelah_diedit_dan_disimpan(): void

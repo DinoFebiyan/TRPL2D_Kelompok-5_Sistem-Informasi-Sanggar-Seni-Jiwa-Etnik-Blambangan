@@ -11,7 +11,6 @@ use App\Models\ProfilSanggar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Storage;
 
 class PengaturanSistemController extends Controller
 {

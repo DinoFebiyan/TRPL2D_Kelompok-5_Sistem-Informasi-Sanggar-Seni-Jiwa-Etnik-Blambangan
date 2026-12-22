@@ -4,6 +4,8 @@ namespace Tests\Feature\Berita;
 
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Tests\BeritaTestCase;
 
 /**
@@ -13,6 +15,16 @@ use Tests\BeritaTestCase;
 class TC_BRT_008_BeritaPublikKondisiBatasTest extends BeritaTestCase
 {
     private string $defaultConnection = '';
+
+    protected function tearDown(): void
+    {
+        // Jaga-jaga bila finally tidak tercapai: selalu kembalikan koneksi.
+        if (config('database.default') === 'mati') {
+            $this->hidupkanDatabase();
+        }
+
+        parent::tearDown();
+    }
 
     private function matikanDatabase(): void
     {
@@ -88,6 +100,10 @@ class TC_BRT_008_BeritaPublikKondisiBatasTest extends BeritaTestCase
 
     // --- Kondisi 3: database tidak dapat diakses --------------------------
 
+    // BUG-26: dijalankan di proses terpisah agar perubahan koneksi database
+    // global tidak membocorkan state ke test lain dalam suite yang sama.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     #[Group('selisih-spesifikasi')]
     public function test_brt_008_langkah3_database_mati_pesan_ramah(): void
     {
@@ -105,6 +121,8 @@ class TC_BRT_008_BeritaPublikKondisiBatasTest extends BeritaTestCase
         $this->assertNotSame(500, $res->getStatusCode(), 'TC: tanpa error 500 mentah.');
     }
 
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function test_brt_008_langkah4_halaman_kembali_normal(): void
     {
         $this->buatBerita(['judul' => 'Berita Pulih', 'status' => 'tayang']);

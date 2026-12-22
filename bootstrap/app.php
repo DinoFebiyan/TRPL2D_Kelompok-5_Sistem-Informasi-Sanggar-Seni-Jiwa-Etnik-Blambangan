@@ -17,7 +17,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        // BUG-30: trusted proxy dibaca dari config/trustedproxy.php (TRUSTED_PROXIES)
+        // alih-alih wildcard '*', sehingga X-Forwarded-For tidak bisa dipalsukan
+        // untuk melewati rate limiter berbasis IP.
+
+        // BUG-37: deteksi perubahan hash password agar sesi di perangkat lain
+        // otomatis berakhir setelah password diubah.
+        $middleware->authenticateSessions();
 
         // Daftarkan alias middleware SuperAdminAuth
         $middleware->alias([
@@ -49,7 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // PERBAIKAN (TC-BRT-008): sebelumnya error database tidak ditangani dan menampilkan halaman 500 mentah.
         // Sekarang tampil pesan ramah (view error.database, status 503) tanpa stack trace.
         // Exception tetap dicatat ke log oleh Laravel.
-        $exceptions->render(function (\Throwable $e, $request) {
+        $exceptions->render(function (Throwable $e, $request) {
             // Request JSON (mis. endpoint AI) tetap ditangani handler bawaan
             if ($request->expectsJson()) {
                 return null;
@@ -58,7 +64,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // Telusuri exception berantai (mis. ViewException) untuk mencari penyebab database
             for ($t = $e; $t !== null; $t = $t->getPrevious()) {
                 if ($t instanceof QueryException
-                    || $t instanceof \PDOException
+                    || $t instanceof PDOException
                     || $t instanceof SQLiteDatabaseDoesNotExistException) {
                     return response()->view('error.database', [], 503);
                 }

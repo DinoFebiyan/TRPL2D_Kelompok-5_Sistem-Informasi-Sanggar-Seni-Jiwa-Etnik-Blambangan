@@ -2,9 +2,10 @@
 
 namespace Tests\Feature\Event;
 
-use App\Models\User;
 use App\Models\Event;
 use App\Models\Galeri;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -19,11 +20,13 @@ class TC_EVT_003_EditEventTest extends TestCase
         Storage::fake('public');
 
         $admin = User::factory()->create();
+        $tanggalAwal = now()->addDays(2)->toDateString();
+        $tanggalBaru = now()->addDays(7)->toDateString();
 
         $event = Event::create([
             'nama' => 'Pentas Seni Gandrung Banyuwangi',
             'deskripsi' => 'Pentas tari Gandrung oleh Sanggar JEB.',
-            'tanggal' => '2026-11-15',
+            'tanggal' => $tanggalAwal,
             'jam' => '19:00',
             'lokasi' => 'Sanggar JEB, Banyuwangi',
             'kategori' => 'Pertunjukan',
@@ -50,7 +53,7 @@ class TC_EVT_003_EditEventTest extends TestCase
         $updateData = [
             'nama' => 'Pentas Seni Gandrung Banyuwangi',
             'deskripsi' => 'Pentas tari Gandrung oleh Sanggar JEB (Update Terbaru).',
-            'tanggal' => '2026-11-20',
+            'tanggal' => $tanggalBaru,
             'jam' => '20:00',
             'lokasi' => 'Pendopo Banyuwangi',
             'kategori' => 'Pertunjukan',
@@ -62,7 +65,7 @@ class TC_EVT_003_EditEventTest extends TestCase
 
         $this->assertDatabaseHas('event', [
             'id' => $event->id,
-            'tanggal' => '2026-11-20 00:00:00',
+            'tanggal' => $tanggalBaru.' 00:00:00',
             'lokasi' => 'Pendopo Banyuwangi',
             'jam' => '20:00',
         ]);
@@ -81,7 +84,7 @@ class TC_EVT_003_EditEventTest extends TestCase
         $publicCalendarResponse->assertStatus(200);
         $publicCalendarResponse->assertSee('Pendopo Banyuwangi');
         $publicCalendarResponse->assertDontSee('Sanggar JEB, Banyuwangi');
-        $publicCalendarResponse->assertSee('20 Nov 2026');
-        $publicCalendarResponse->assertDontSee('15 Nov 2026');
+        $publicCalendarResponse->assertSee(Carbon::parse($tanggalBaru)->translatedFormat('d M Y'));
+        $publicCalendarResponse->assertDontSee(Carbon::parse($tanggalAwal)->translatedFormat('d M Y'));
     }
 }

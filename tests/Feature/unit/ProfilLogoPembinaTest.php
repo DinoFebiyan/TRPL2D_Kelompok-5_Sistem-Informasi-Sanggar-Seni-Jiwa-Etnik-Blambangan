@@ -1,13 +1,12 @@
 <?php
 
-namespace Tests\Feature;
-
-use PHPUnit\Framework\Attributes\Test;
+namespace Tests\Feature\unit;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class ProfilLogoPembinaTest extends TestCase
@@ -21,7 +20,7 @@ class ProfilLogoPembinaTest extends TestCase
         Storage::fake('public');
     }
 
-#[Test]
+    #[Test]
     public function tc_prf_004_memperbarui_logo_dan_foto_pembina_tanpa_watermark()
     {
         // Login sebagai superadmin
@@ -35,13 +34,13 @@ class ProfilLogoPembinaTest extends TestCase
         // Kirim request PUT/PATCH ke route update profil sanggar (ProfilController@update)
         // Sesuaikan nama route jika di web.php menggunakan penamaan lain (misal: 'superadmin.update-profil-sanggar')
         $response = $this->put(route('superadmin.update-profil'), [
-            'deskripsi'        => 'Deskripsi sanggar seni JEB yang baru.',
-            'visi'             => 'Visi sanggar seni.',
-            'misi'             => 'Misi sanggar seni.',
-            'sejarah'          => 'Sejarah berdirinya sanggar.',
+            'deskripsi' => 'Deskripsi sanggar seni JEB yang baru.',
+            'visi' => 'Visi sanggar seni.',
+            'misi' => 'Misi sanggar seni.',
+            'sejarah' => 'Sejarah berdirinya sanggar.',
             'sambutan_pembina' => 'Sambutan dari pembina sanggar.',
-            'logo'             => $fileLogo,
-            'foto_pembina'     => $filePembina,
+            'logo' => $fileLogo,
+            'foto_pembina' => $filePembina,
         ]);
 
         // Pastikan request berhasil dan diredirect (status 302)
@@ -49,12 +48,12 @@ class ProfilLogoPembinaTest extends TestCase
 
         // Pastikan data logo dan foto pembina tersimpan dengan kategori yang benar & is_watermark false
         $this->assertDatabaseHas('galeri', [
-            'kategori'     => 'logo',
+            'kategori' => 'logo',
             'is_watermark' => 0,
         ]);
 
         $this->assertDatabaseHas('galeri', [
-            'kategori'     => 'pembina',
+            'kategori' => 'pembina',
             'is_watermark' => 0,
         ]);
     }

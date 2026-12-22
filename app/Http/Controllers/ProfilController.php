@@ -30,7 +30,7 @@ class ProfilController extends Controller
 
         $routeTarget = $request->path();
 
-        $isFiltered = !empty($search) || !empty($peranFilters);
+        $isFiltered = ! empty($search) || ! empty($peranFilters);
 
         if ($isFiltered) {
             $personelQuery = Personel::with(['galeri' => function ($q) {
@@ -40,11 +40,11 @@ class ProfilController extends Controller
             // Filter berdasarkan pencarian nama, NIA, jabatan, dll.
             if (! empty($search)) {
                 $personelQuery->where(function ($q) use ($search) {
-                    $q->where('nama', 'like', '%' . $search . '%')
-                      ->orWhere('nia', 'like', '%' . $search . '%')
-                      ->orWhere('jabatan', 'like', '%' . $search . '%')
-                      ->orWhere('deskripsi', 'like', '%' . $search . '%')
-                      ->orWhere('prestasi', 'like', '%' . $search . '%');
+                    $q->where('nama', 'like', '%'.$search.'%')
+                        ->orWhere('nia', 'like', '%'.$search.'%')
+                        ->orWhere('jabatan', 'like', '%'.$search.'%')
+                        ->orWhere('deskripsi', 'like', '%'.$search.'%')
+                        ->orWhere('prestasi', 'like', '%'.$search.'%');
                 });
             }
 
@@ -313,6 +313,7 @@ class ProfilController extends Controller
 
         $role = auth()->user()->peran;
         $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
+
         return redirect()->route($routeRedirect)->with('success', 'Data pengurus baru berhasil disimpan.');
     }
 
@@ -396,6 +397,7 @@ class ProfilController extends Controller
 
         $role = auth()->user()->peran;
         $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
+
         return redirect()->route($routeRedirect)->with('success', 'Data profil pengurus berhasil diperbarui.');
     }
 
@@ -412,6 +414,7 @@ class ProfilController extends Controller
 
         $role = auth()->user()->peran;
         $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
+
         return redirect()->route($routeRedirect)->with('success', 'Data pengurus berhasil dihapus.');
     }
 
@@ -480,6 +483,7 @@ class ProfilController extends Controller
 
         $role = auth()->user()->peran;
         $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
+
         return redirect()->route($routeRedirect)->with('success', 'Data pelatih baru berhasil disimpan.');
     }
 
@@ -565,6 +569,7 @@ class ProfilController extends Controller
 
         $role = auth()->user()->peran;
         $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
+
         return redirect()->route($routeRedirect)->with('success', 'Data profil pelatih berhasil diperbarui.');
     }
 
@@ -661,6 +666,7 @@ class ProfilController extends Controller
 
         $role = auth()->user()->peran;
         $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
+
         return redirect()->route($routeRedirect)->with('success', 'Data anggota baru berhasil disimpan.');
     }
 
@@ -750,6 +756,7 @@ class ProfilController extends Controller
 
         $role = auth()->user()->peran;
         $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
+
         return redirect()->route($routeRedirect)->with('success', 'Data profil anggota berhasil diperbarui.');
     }
 
@@ -776,6 +783,7 @@ class ProfilController extends Controller
 
         $role = auth()->user()->peran;
         $routeRedirect = ($role === 'superadmin') ? 'superadmin.kelola-profil' : 'admin.kelola-profil';
+
         return redirect()->route($routeRedirect)->with('success', 'Data anggota berhasil dihapus.');
     }
 }

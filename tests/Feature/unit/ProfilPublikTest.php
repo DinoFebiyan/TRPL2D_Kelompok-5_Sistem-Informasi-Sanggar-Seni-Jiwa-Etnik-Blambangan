@@ -1,12 +1,11 @@
 <?php
 
-namespace Tests\Feature;
-
-use PHPUnit\Framework\Attributes\Test;
+namespace Tests\Feature\unit;
 
 use App\Models\Personel;
 use App\Models\ProfilSanggar;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class ProfilPublikTest extends TestCase
@@ -19,33 +18,33 @@ class ProfilPublikTest extends TestCase
         $this->artisan('migrate');
     }
 
-#[Test]
+    #[Test]
     public function tc_prf_003_halaman_profil_publik_menampilkan_profil_dan_personel_aktif()
     {
         ProfilSanggar::create([
-            'deskripsi'        => 'Sanggar seni tradisional di Banyuwangi.',
-            'visi'             => 'Melestarikan seni budaya Blambangan.',
-            'misi'             => 'Membina generasi muda dalam seni tari.',
-            'sejarah'          => 'Didirikan untuk menjaga warisan budaya lokal.',
+            'deskripsi' => 'Sanggar seni tradisional di Banyuwangi.',
+            'visi' => 'Melestarikan seni budaya Blambangan.',
+            'misi' => 'Membina generasi muda dalam seni tari.',
+            'sejarah' => 'Didirikan untuk menjaga warisan budaya lokal.',
             'sambutan_pembina' => 'Selamat datang di sanggar kami.',
         ]);
 
         Personel::create([
-            'nia'          => 'PUB-001',
-            'nama'         => 'Raden Wijaya Aktif',
-            'jabatan'      => 'Ketua Sanggar',
+            'nia' => 'PUB-001',
+            'nama' => 'Raden Wijaya Aktif',
+            'jabatan' => 'Ketua Sanggar',
             'no_handphone' => '081234567801',
-            'status'       => 'aktif',
-            'peran'        => 'pengurus',
+            'status' => 'aktif',
+            'peran' => 'pengurus',
         ]);
 
         Personel::create([
-            'nia'          => 'PUB-002',
-            'nama'         => 'Personel Nonaktif Uji',
-            'jabatan'      => 'Pelatih Lama',
+            'nia' => 'PUB-002',
+            'nama' => 'Personel Nonaktif Uji',
+            'jabatan' => 'Pelatih Lama',
             'no_handphone' => '081234567802',
-            'status'       => 'nonaktif',
-            'peran'        => 'pelatih',
+            'status' => 'nonaktif',
+            'peran' => 'pelatih',
         ]);
 
         $response = $this->get(route('umum.profil'));

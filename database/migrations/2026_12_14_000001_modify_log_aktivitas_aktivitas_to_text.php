@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    
     public function up(): void
     {
         Schema::table('log_aktivitas', function (Blueprint $table) {
@@ -17,7 +16,7 @@ return new class extends Migration
 
     public function down(): void
     {
-       
+
         DB::table('log_aktivitas')
             ->update(['aktivitas' => DB::raw('LEFT(aktivitas, 255)')]);
 

@@ -15,7 +15,6 @@ class UploadHelper
         return in_array($mime, $allowedMimes);
     }
 
-
     public static function tambahWatermark(string $pathAbsolut, string $teks = 'Jiwa Etnik Blambangan'): bool
     {
         $info = @getimagesize($pathAbsolut);

@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 class TC_WM_003_WatermarkVisualTest extends TestCase
 {
     private string $asli = '';
+
     private string $berwatermark = '';
 
     protected function tearDown(): void

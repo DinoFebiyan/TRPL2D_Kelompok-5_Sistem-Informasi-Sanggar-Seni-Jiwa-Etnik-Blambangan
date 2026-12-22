@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Berita;
 
+use App\Models\Berita;
 use App\Models\Galeri;
 use App\Models\LogAktivitas;
 use Illuminate\Support\Facades\Storage;
@@ -53,7 +54,7 @@ class TC_BRT_001_BuatBeritaLimaJenisTest extends BeritaTestCase
 
         // Langkah 3: foto tersimpan di galeri (kategori 'berita'), berwatermark
         foreach (self::JENIS as $jenis) {
-            $berita = \App\Models\Berita::where('judul', $this->judul($jenis))->firstOrFail();
+            $berita = Berita::where('judul', $this->judul($jenis))->firstOrFail();
             $galeri = Galeri::where('sumber_id', $berita->id)->where('kategori', 'berita')->get();
 
             $this->assertCount(1, $galeri, "Foto berita {$jenis}");
@@ -71,7 +72,7 @@ class TC_BRT_001_BuatBeritaLimaJenisTest extends BeritaTestCase
         $publik = $this->get(route('umum.berita'))->assertOk();
         $this->assertSame(5, $publik->viewData('beritas')->total());
         foreach (self::JENIS as $jenis) {
-            $berita = \App\Models\Berita::where('judul', $this->judul($jenis))->first();
+            $berita = Berita::where('judul', $this->judul($jenis))->first();
             $publik->assertSee($this->judul($jenis));
             $publik->assertSee('storage/'.$berita->galeri->first()->path, false);
         }
@@ -113,7 +114,7 @@ class TC_BRT_001_BuatBeritaLimaJenisTest extends BeritaTestCase
                 'isi' => '<p>Aman</p><script>alert(1)</script>',
             ]) + ['foto' => [$this->foto()]]);
 
-        $isi = \App\Models\Berita::where('judul', 'Berita XSS')->value('isi_berita');
+        $isi = Berita::where('judul', 'Berita XSS')->value('isi_berita');
         $this->assertStringContainsString('Aman', $isi);
         $this->assertStringNotContainsString('<script', $isi);
     }

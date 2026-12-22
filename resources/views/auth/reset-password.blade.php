@@ -78,8 +78,14 @@
             <div class="title-big">Reset <em>Password</em></div>
             <p class="title-desc">Buatlah password yang mudah diingat namun tetap aman. Minimal 8 karakter.</p>
 
-            <form method="POST" action="{{ route('otp.reset') }}">
+            <form method="POST" action="{{ route('password.store') }}">
                 @csrf
+                <input type="hidden" name="token" value="{{ $request->route('token') }}">
+                <input type="hidden" name="email" value="{{ old('email', $request->email) }}">
+
+                @error('email')
+                    <div class="error-msg mb-field">{{ $message }}</div>
+                @enderror
 
                 {{-- Password Baru --}}
                 <label class="field-label">Password Baru</label>

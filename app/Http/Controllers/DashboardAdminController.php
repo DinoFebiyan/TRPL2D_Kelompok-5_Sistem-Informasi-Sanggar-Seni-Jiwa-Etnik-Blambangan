@@ -20,8 +20,9 @@ class DashboardAdminController extends Controller
 
         // 1. DATA TOTAL STATISTIK (Tanpa Data Admin)
         $totalKatalog = Katalog::count();
-        $activeEvents = Event::where('status', 'belum selesai')->count();
-        $totalBerita = Berita::count();
+        $activeEvents = Event::mendatang()->count();
+        // BUG-16: hanya berita yang sudah tayang yang dihitung di dashboard admin.
+        $totalBerita = Berita::where('status', 'tayang')->count();
 
         // 2. HITUNG DATA BARU YANG MASUK BULAN INI (Tanpa Data Admin)
         $newKatalogThisMonth = Katalog::whereMonth('created_at', $currentMonth)
@@ -37,12 +38,14 @@ class DashboardAdminController extends Controller
             ->count();
 
         // 3. AMBIL DATA EVENT TERBARU UNTUK DITAMPILKAN DI GRID BAWAH (Substitusi Log Aktivitas)
-        $latestEvents = Event::latest()
+        $latestEvents = Event::mendatang()
+            ->orderBy('tanggal', 'asc')
             ->take(5)
             ->get();
 
         // 4. AMBIL DATA BERITA TERBARU (Substitusi Tabel Admin)
         $latestBeritas = Berita::with('user')
+            ->where('status', 'tayang')
             ->latest()
             ->take(5)
             ->get();

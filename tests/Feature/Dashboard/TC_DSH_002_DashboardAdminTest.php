@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Dashboard;
 
-use App\Models\User;
-use App\Models\Event;
 use App\Models\Berita;
+use App\Models\Event;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -28,11 +28,24 @@ class TC_DSH_002_DashboardAdminTest extends TestCase
         Event::create([
             'nama' => 'Pentas Seni Budaya',
             'deskripsi' => 'Pertunjukan seni tradisional.',
-            'tanggal' => '2026-11-10',
+            'tanggal' => now()->addDays(2)->toDateString(),
             'jam' => '19:00',
             'lokasi' => 'Pendopo Banyuwangi',
             'kategori' => 'Lainnya',
             'status' => 'belum selesai', // atau status aktif lainnya
+            'user_id' => $admin->id,
+        ]);
+
+        // 2b. Event terlambat (belum selesai tetapi tanggal sudah lewat) tidak
+        // boleh dihitung sebagai event aktif/mendatang.
+        Event::create([
+            'nama' => 'Pentas Seni Terlambat',
+            'deskripsi' => 'Acara belum selesai yang tanggalnya sudah lewat.',
+            'tanggal' => now()->subDay()->toDateString(),
+            'jam' => '19:00',
+            'lokasi' => 'Pendopo Banyuwangi',
+            'kategori' => 'Lainnya',
+            'status' => 'belum selesai',
             'user_id' => $admin->id,
         ]);
 
@@ -53,12 +66,15 @@ class TC_DSH_002_DashboardAdminTest extends TestCase
         $response->assertStatus(200);
 
         // 6. Cek kesesuaian jumlah data (count) dengan variabel viewData yang dikirim controller
-        $this->assertEquals(Event::where('status', 'belum selesai')->count(), $response->viewData('activeEvents'));
+        $this->assertEquals(Event::mendatang()->count(), $response->viewData('activeEvents'));
+        $this->assertSame(1, $response->viewData('activeEvents'));
+        $this->assertTrue($response->viewData('latestEvents')->pluck('nama')->contains('Pentas Seni Budaya'));
+        $this->assertFalse($response->viewData('latestEvents')->pluck('nama')->contains('Pentas Seni Terlambat'));
         $this->assertEquals(Berita::where('status', 'tayang')->count(), $response->viewData('totalBerita'));
 
         // 7. Verifikasi Quick Access Card (Buat Event, Buat Berita, dan Edit Profil)
         $response->assertSee(url('/admin/kelola-event/tambah-event')); // Sesuaikan URL path jika rute admin berbeda
-        $response->assertSee(url('/admin/kelola-berita/tambah-berita')); 
+        $response->assertSee(url('/admin/kelola-berita/tambah-berita'));
         $response->assertSee(url('/admin/kelola-profil/edit-profil'));
 
         // 4. Langkah 3: Verifikasi menu eksklusif Superadmin TIDAK tampil (Kelola Admin, Log Aktivitas, dll)

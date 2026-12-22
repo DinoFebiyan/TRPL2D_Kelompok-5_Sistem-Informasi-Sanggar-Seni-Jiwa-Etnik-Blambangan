@@ -1,13 +1,12 @@
 <?php
 
-namespace Tests\Feature;
-
-use PHPUnit\Framework\Attributes\Test;
+namespace Tests\Feature\unit;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class GaleriValidasiTest extends TestCase
@@ -21,7 +20,7 @@ class GaleriValidasiTest extends TestCase
         Storage::fake('public');
     }
 
-#[Test]
+    #[Test]
     public function tc_gal_002_validasi_unggah_foto_gagal_jika_file_bukan_gambar_atau_kosong()
     {
         // Login sebagai admin
@@ -34,11 +33,11 @@ class GaleriValidasiTest extends TestCase
         // Kirim request POST dengan melengkapi field 'stok' yang wajib diisi
         $response = $this->post(route('superadmin.store-katalog'), [
             'nama_katalog' => 'Gagal Test',
-            'kategori'     => 'katalog',
-            'stok'         => 10, // Ditambahkan karena wajib di-request
-            'deskripsi'    => 'Uji coba validasi file.',
-            'status'       => 'tersedia',
-            'foto'         => [$fileInvalid],
+            'kategori' => 'katalog',
+            'stok' => 10, // Ditambahkan karena wajib di-request
+            'deskripsi' => 'Uji coba validasi file.',
+            'status' => 'tersedia',
+            'foto' => [$fileInvalid],
             'is_watermark' => 0,
         ]);
 

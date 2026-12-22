@@ -2,8 +2,9 @@
 
 namespace Tests\Feature\Event;
 
-use App\Models\User;
 use App\Models\Event;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -14,11 +15,13 @@ class TC_EVT_005_KalenderPublikCariFilterTest extends TestCase
     public function test_evt_005_halaman_publik_pencarian_filter_dan_pesan_kosong()
     {
         $admin = User::factory()->create();
+        $tanggalEvent1 = now()->addDays(2)->toDateString();
+        $tanggalEvent2 = now()->addDays(4)->toDateString();
 
         $event1 = Event::create([
             'nama' => 'Pentas Seni Gandrung Banyuwangi',
             'deskripsi' => 'Pertunjukan tari tradisional.',
-            'tanggal' => '2026-11-15',
+            'tanggal' => $tanggalEvent1,
             'jam' => '19:00',
             'lokasi' => 'Sanggar JEB, Banyuwangi',
             'kategori' => 'Pertunjukan',
@@ -29,7 +32,7 @@ class TC_EVT_005_KalenderPublikCariFilterTest extends TestCase
         $event2 = Event::create([
             'nama' => 'Latihan Rutin Mingguan',
             'deskripsi' => 'Latihan tari rutin.',
-            'tanggal' => '2026-11-18',
+            'tanggal' => $tanggalEvent2,
             'jam' => '15:00',
             'lokasi' => 'Studio Utama',
             'kategori' => 'Latihan',
@@ -40,7 +43,7 @@ class TC_EVT_005_KalenderPublikCariFilterTest extends TestCase
         $event3 = Event::create([
             'nama' => 'Festival Tari 2025',
             'deskripsi' => 'Festival tari tahunan.',
-            'tanggal' => '2025-12-10',
+            'tanggal' => now()->subDays(3)->toDateString(),
             'jam' => '09:00',
             'lokasi' => 'GOR Blambangan',
             'kategori' => 'Pertunjukan',
@@ -48,11 +51,13 @@ class TC_EVT_005_KalenderPublikCariFilterTest extends TestCase
             'user_id' => $admin->id,
         ]);
 
+        // BUG-22: daftar publik default hanya menampilkan event mendatang;
+        // event selesai/terlambat tidak lagi tampil sebagai acara mendatang.
         $response = $this->get('/event');
         $response->assertStatus(200);
         $response->assertSee('Pentas Seni Gandrung Banyuwangi');
         $response->assertSee('Latihan Rutin Mingguan');
-        $response->assertSee('Festival Tari 2025');
+        $response->assertDontSee('Festival Tari 2025');
 
         $searchResponse = $this->get('/event?search=Gandrung');
         $searchResponse->assertStatus(200);
@@ -64,21 +69,20 @@ class TC_EVT_005_KalenderPublikCariFilterTest extends TestCase
         $locationSearchResponse->assertSee('Pentas Seni Gandrung Banyuwangi');
         // dump($locationSearchResponse->content());
 
-        $filterStatusResponse = $this->get('/event?search=&status%5B%5D=selesai'); 
+        $filterStatusResponse = $this->get('/event?search=&status%5B%5D=selesai');
         $filterStatusResponse->assertStatus(200);
         $filterStatusResponse->assertSee('Festival Tari 2025');
         $filterStatusResponse->assertDontSee('Pentas Seni Gandrung Banyuwangi');
 
-        $detailResponse = $this->get('/event/' . $event1->id);
+        $detailResponse = $this->get('/event/'.$event1->id);
         $detailResponse->assertStatus(200);
         $detailResponse->assertSee('Pentas Seni Gandrung Banyuwangi');
-        $detailResponse->assertSee('15 November 2026');
+        $detailResponse->assertSee(Carbon::parse($tanggalEvent1)->translatedFormat('d F Y'));
         $detailResponse->assertSee('19:00');
         $detailResponse->assertSee('Pertunjukan tari tradisional.');
         $detailResponse->assertSee('Sanggar JEB, Banyuwangi');
 
         Event::truncate();
-        dump(Event::count());
         $emptyResponse = $this->get('/event');
         $emptyResponse->assertStatus(200);
         $emptyResponse->assertSee('Belum ada event tersedia');

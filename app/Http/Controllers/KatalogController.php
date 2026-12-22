@@ -50,7 +50,7 @@ class KatalogController extends Controller
         Storage::disk('public')->makeDirectory('katalog/watermark');
 
         $image->save(
-            Storage::disk('public')->path('katalog/' . $filename)
+            Storage::disk('public')->path('katalog/'.$filename)
         );
 
         return 'katalog/'.$filename;
@@ -91,7 +91,7 @@ class KatalogController extends Controller
 
         // 6. Eksekusi Pagination dengan mempertahankan Query Parameters di URL Links
         $katalogs = $query->latest()->paginate(10)->withQueryString();
-        $katalogs->withPath(route('umum.katalog'));
+        $katalogs->withPath(url()->current());
         // 7. Hitung statistik card (Selalu ambil data total murni tanpa filter pencarian)
         $totalKatalog = Katalog::count();
         $tersedia = Katalog::where('status', 'tersedia')->count();
@@ -124,10 +124,9 @@ class KatalogController extends Controller
             'foto.*' => 'image|mimes:jpeg,png,jpg|max:4096',
         ]);
 
-       $request->merge([
-    'deskripsi' => SanitizeHelper::sanitize($request->deskripsi)
-]);
-
+        $request->merge([
+            'deskripsi' => SanitizeHelper::sanitize($request->deskripsi),
+        ]);
 
         if ($request->hasFile('foto')) {
             foreach ($request->file('foto') as $file) {

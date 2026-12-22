@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 /**
@@ -40,7 +41,7 @@ class TC_AUTH_002_LoginGagalRecaptchaDanKredensialTest extends TestCase
         $response = $this->post('/login', [
             'email' => 'emailyangtidakada@jeb.com',
             'password' => '12345678',
-            'g-recaptcha-response' => 'token-dummy'
+            'g-recaptcha-response' => 'token-dummy',
         ]);
 
         // Menggunakan assertSessionHasErrors() tanpa parameter spesifik
@@ -86,5 +87,39 @@ class TC_AUTH_002_LoginGagalRecaptchaDanKredensialTest extends TestCase
         ]);
 
         $this->assertGuest();
+    }
+
+    public function test_auth_002_rate_limit_tidak_dapat_dibypass_lewat_x_forwarded_for_palsu(): void
+    {
+        Http::fake([
+            'https://www.google.com/recaptcha/api/siteverify' => Http::response(['success' => true], 200),
+        ]);
+
+        $credentials = [
+            'email' => 'admin@jeb.com',
+            'password' => 'salahpasswordnya',
+            'g-recaptcha-response' => 'token-dummy',
+        ];
+
+        for ($i = 1; $i <= 5; $i++) {
+            $this->withHeader('X-Forwarded-For', '10.0.0.'.$i)
+                ->post('/login', $credentials)
+                ->assertSessionHasErrors('email');
+        }
+
+        $key = 'admin@jeb.com|'.request()->ip();
+        $this->assertSame(5, RateLimiter::attempts($key));
+
+        // Percobaan ke-6 dengan X-Forwarded-For berbeda tetap harus kena
+        // rate limiter karena header proxy tidak dipercaya secara default.
+        $this->withHeader('X-Forwarded-For', '10.0.0.99')
+            ->post('/login', $credentials)
+            ->assertSessionHasErrors('email');
+
+        $this->assertSame(5, RateLimiter::attempts($key));
+        $this->assertStringContainsString(
+            'Too many login attempts',
+            session('errors')->first('email')
+        );
     }
 }

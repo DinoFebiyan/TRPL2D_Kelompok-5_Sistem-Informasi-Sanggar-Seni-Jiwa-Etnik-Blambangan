@@ -615,23 +615,9 @@
                         <td>{{ \Illuminate\Support\Str::limit($event->lokasi, 25) }}</td>
                         <td>{{ $event->kategori }}</td>
                         <td>
-                            @php
-                                // 1. Ambil format Y-m-d saja jika kolom tanggal berupa Datetime / Timestamp
-                                $tanggalHanya = \Carbon\Carbon::parse($event->tanggal)->format('Y-m-d');
-
-                                // 2. Gabungkan tanggal Y-m-d dengan jam jika ada
-                                if (!empty($event->jam)) {
-                                    $waktuEvent = \Carbon\Carbon::parse($tanggalHanya . ' ' . $event->jam);
-                                } else {
-                                    $waktuEvent = \Carbon\Carbon::parse($tanggalHanya)->endOfDay();
-                                }
-                                
-                                $isTerlambat = (strtolower($event->status) === 'belum selesai') && ($waktuEvent->isPast());
-                            @endphp
-
                             @if(strtolower($event->status) === 'selesai')
                                 <span class="badge-selesai">Selesai</span>
-                            @elseif($isTerlambat)
+                            @elseif($event->isTerlambat())
                                 <span class="badge-terlambat">Terlambat</span>
                             @else
                                 <span class="badge-belum-selesai">Belum Selesai</span>

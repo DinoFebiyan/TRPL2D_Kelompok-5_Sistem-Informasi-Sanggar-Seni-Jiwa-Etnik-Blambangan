@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Berita;
 
+use App\Models\Berita;
 use Tests\BeritaTestCase;
 
 /**
@@ -9,7 +10,7 @@ use Tests\BeritaTestCase;
  */
 class TC_BRT_005_StatusTayangBeritaTest extends BeritaTestCase
 {
-    private function ubahStatus(\App\Models\Berita $berita, string $status): void
+    private function ubahStatus(Berita $berita, string $status): void
     {
         $this->put(route('admin.update-berita', $berita->id), [
             'judul' => $berita->judul,

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit;
+namespace Tests\Unit\Keamanan;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;

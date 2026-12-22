@@ -11,10 +11,6 @@ class Berita extends Model
     // PERBAIKAN: Hapus 'galeri_id' karena ID berita yang disimpan di tabel galeri (sumber_id)
     protected $fillable = ['judul', 'isi_berita', 'jenis_berita', 'status', 'user_id'];
 
-    protected $casts = [
-        'tgl_terbit' => 'date',
-    ];
-
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id', 'id');

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Berita;
 
+use App\Models\Berita;
 use App\Models\Galeri;
 use Tests\BeritaTestCase;
 
@@ -64,7 +65,7 @@ class TC_BRT_007_BeritaPublikCariFilterTest extends BeritaTestCase
 
     public function test_brt_007_langkah4_detail_judul_isi_foto_berwatermark(): void
     {
-        $berita = \App\Models\Berita::where('judul', 'Juara Festival Tari')->first();
+        $berita = Berita::where('judul', 'Juara Festival Tari')->first();
         $dinoGanteng = Galeri::create([
             'sumber_id' => $berita->id, 'path' => 'berita/juara_wm.jpg', 'nama_file' => 'juara_wm.jpg',
             'kategori' => 'berita', 'is_watermark' => true,
@@ -80,7 +81,7 @@ class TC_BRT_007_BeritaPublikCariFilterTest extends BeritaTestCase
 
     public function test_brt_007_detail_tidak_tayang_tidak_dapat_diakses(): void
     {
-        $draf = \App\Models\Berita::where('judul', 'Draf Internal')->first();
+        $draf = Berita::where('judul', 'Draf Internal')->first();
 
         $this->get(route('umum.berita-detail', $draf->id))->assertNotFound();
     }

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit;
+namespace Tests\Unit\LogAktivitas;
 
 use App\Models\LogAktivitas;
 use Illuminate\Foundation\Testing\RefreshDatabase;

@@ -11,7 +11,9 @@ use Tests\BeritaTestCase;
 class TC_BRT_003_EditBeritaTest extends BeritaTestCase
 {
     private const JUDUL_LAMA = 'Pentas Gandrung di Festival Banyuwangi';
+
     private const JUDUL_BARU = 'Pentas Gandrung di Festival Banyuwangi (Diperbarui)';
+
     private const ISI_BARU = 'Isi berita diperbarui dengan jadwal tambahan.';
 
     public function test_brt_003_admin_mengedit_berita_dan_perubahan_tampil_di_publik(): void

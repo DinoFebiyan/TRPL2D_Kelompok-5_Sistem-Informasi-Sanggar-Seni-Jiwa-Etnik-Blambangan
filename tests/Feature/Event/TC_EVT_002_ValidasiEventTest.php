@@ -3,7 +3,6 @@
 namespace Tests\Feature\Event;
 
 use App\Models\User;
-use App\Models\Event;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -33,7 +32,7 @@ class TC_EVT_002_ValidasiEventTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors(['nama', 'lokasi']);
-        
+
         // dump($response->getSession()->get('errors')->all());
         $this->assertDatabaseCount('event', 0);
     }
@@ -60,7 +59,7 @@ class TC_EVT_002_ValidasiEventTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors(['tanggal']);
-        
+
         $this->assertDatabaseCount('event', 0);
     }
 
@@ -80,7 +79,7 @@ class TC_EVT_002_ValidasiEventTest extends TestCase
 
         $response->assertStatus(302);
         $response->assertSessionHasErrors(['kategori']);
-        
+
         $this->assertDatabaseCount('event', 0);
     }
 }

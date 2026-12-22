@@ -16,7 +16,9 @@ use Tests\BeritaTestCase;
 class TC_BRT_006_MultiFotoBatas2MBTest extends BeritaTestCase
 {
     private const MB_1 = 1048576;       // foto_1mb.jpg
+
     private const TEPAT_2MB = 2097152;  // foto_2mb_tepat.jpg  (batas valid)
+
     private const LEBIH_1_BYTE = 2097153; // foto_2mb_plus1.jpg (tidak valid)
 
     private BeritaController $controller;

@@ -67,7 +67,7 @@ class TC_ADM_005_CariAkunAdminTest extends TestCase
 
         // ASSERT: halaman tetap terbuka (tidak error), daftar kosong, dan ada pesan "belum ada data".
         $response->assertOk();
-        $response->assertViewHas('admins', fn($admins) => $admins->count() === 0);
+        $response->assertViewHas('admins', fn ($admins) => $admins->count() === 0);
         $response->assertSee('Belum ada data admin yang sesuai kriteria.');
     }
 }

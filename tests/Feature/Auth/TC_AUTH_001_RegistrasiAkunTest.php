@@ -17,13 +17,13 @@ class TC_AUTH_001_RegistrasiAkunTest extends TestCase
     public function test_auth_001_registrasi_tidak_dapat_membuat_akun(): void
     {
         $response = $this->post('/register', [
-            'name'                  => 'Test User',
-            'email'                 => 'test@example.com',
-            'password'              => 'password',
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'password',
             'password_confirmation' => 'password',
-            'peran'                 => 'superadmin',
-            'no_handphone'          => '08123456789',
-            'g-recaptcha-response'  => 'fake-captcha',
+            'peran' => 'superadmin',
+            'no_handphone' => '08123456789',
+            'g-recaptcha-response' => 'fake-captcha',
         ]);
 
         $response->assertNotFound();

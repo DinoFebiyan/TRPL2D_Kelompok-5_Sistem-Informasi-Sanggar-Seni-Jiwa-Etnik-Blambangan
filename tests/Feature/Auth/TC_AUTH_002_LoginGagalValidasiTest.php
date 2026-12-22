@@ -1,6 +1,7 @@
 <?php
 
 // Namespace = "alamat" file ini. Untuk folder tests/Feature selalu Tests\Feature.
+
 namespace Tests\Feature\Auth;
 
 use App\Models\User;                                   // model tabel users

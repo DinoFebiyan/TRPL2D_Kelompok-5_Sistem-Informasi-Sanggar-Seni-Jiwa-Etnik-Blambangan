@@ -2,10 +2,9 @@
 
 namespace Tests\Feature\Event;
 
-use App\Models\User;
 use App\Models\Event;
-use App\Models\Galeri;
-use App\Models\LogAktivitas;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -25,20 +24,20 @@ class TC_EVT_001_BuatEventKalenderPublikTest extends TestCase
         $createPageResponse->assertStatus(200);
 
         $poster = UploadedFile::fake()->image('poster_gandrung.jpg')->size(1400);
+        $tanggalEvent = now()->addDays(5)->toDateString();
 
         $postData = [
             'nama' => 'Pentas Seni Gandrung Banyuwangi',
             'deskripsi' => 'Pentas tari Gandrung oleh Sanggar JEB.',
-            'tanggal' => '2026-11-15',
+            'tanggal' => $tanggalEvent,
             'jam' => '19:00',
             'lokasi' => 'Sanggar JEB, Banyuwangi',
             'kategori' => 'Pertunjukan',
-            'status' => 'belum selesai', 
-            'foto' => [$poster],        
+            'status' => 'belum selesai',
+            'foto' => [$poster],
         ];
 
         $response = $this->actingAs($admin)->post(route('superadmin.store-event'), $postData);
-
 
         $this->assertDatabaseHas('event', [
             'nama' => 'Pentas Seni Gandrung Banyuwangi',
@@ -54,7 +53,7 @@ class TC_EVT_001_BuatEventKalenderPublikTest extends TestCase
         $this->assertDatabaseHas('galeri', [
             'sumber_id' => $event->id,
             'kategori' => 'event',
-            'is_watermark' => 1, 
+            'is_watermark' => 1,
         ]);
 
         $this->assertDatabaseHas('log_aktivitas', [
@@ -65,6 +64,6 @@ class TC_EVT_001_BuatEventKalenderPublikTest extends TestCase
         $publicCalendarResponse = $this->get('/event');
         $publicCalendarResponse->assertStatus(200);
         $publicCalendarResponse->assertSee('Pentas Seni Gandrung Banyuwangi');
-        $publicCalendarResponse->assertSee('15 Nov 2026');
+        $publicCalendarResponse->assertSee(Carbon::parse($tanggalEvent)->translatedFormat('d M Y'));
     }
 }
