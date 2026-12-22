@@ -222,7 +222,8 @@ class TC_BKP_001_BackupRestoreTest extends TestCase
 
         $zip = new ZipArchive;
         $this->assertTrue($zip->open($latestBackup->getPathname()) === true);
-        $this->assertNotFalse($zip->locateName('database.sqlite'));
+        $databaseEntry = in_array($this->connection, ['mysql', 'mariadb'], true) ? 'database.sql' : 'database.sqlite';
+        $this->assertNotFalse($zip->locateName($databaseEntry));
         $this->assertNotFalse($zip->locateName('storage/media-uji.txt'));
         $zip->close();
 
@@ -243,8 +244,8 @@ class TC_BKP_001_BackupRestoreTest extends TestCase
         File::delete($publicDir.'/media-uji.txt');
         File::put($publicDir.'/penanda-sementara.txt', 'harus hilang setelah restore');
 
-        // Tutup koneksi agar berkas SQLite bisa ditimpa oleh perintah restore.
-        $connection = config('database.default', 'sqlite');
+        // Tutup koneksi aktif (SQLite maupun MySQL) sebelum perintah restore.
+        $connection = $this->connection !== '' ? $this->connection : config('database.default');
         DB::disconnect($connection);
         DB::purge($connection);
 
