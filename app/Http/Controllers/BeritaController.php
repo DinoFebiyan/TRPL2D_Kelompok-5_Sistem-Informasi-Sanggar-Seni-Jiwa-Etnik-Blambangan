@@ -436,7 +436,7 @@ Kamu adalah seorang jurnalis senior untuk Sanggar Tari JEB. Analisis gambar yang
 
 Konteks/Kategori Kegiatan: {$jenis}
 {$instruksiJudul}
-{$instruksiTambahan}
+{$instruksiTambahan} 
 {$referensiKonteks}
 
 Panduan Penulisan sesuai Kategori:
