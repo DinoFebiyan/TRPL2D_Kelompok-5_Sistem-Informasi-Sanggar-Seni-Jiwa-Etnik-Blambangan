@@ -30,7 +30,7 @@ class ProfilController extends Controller
 
         $routeTarget = $request->path();
 
-        $isFiltered = ! empty($search) || ! empty($peranFilters);
+        $isFiltered = $request->filled('search') || ! empty($peranFilters);
 
         if ($isFiltered) {
             $personelQuery = Personel::with(['galeri' => function ($q) {
@@ -38,7 +38,7 @@ class ProfilController extends Controller
             }]);
 
             // Filter berdasarkan pencarian nama, NIA, jabatan, dll.
-            if (! empty($search)) {
+            if ($request->filled('search')) {
                 $personelQuery->where(function ($q) use ($search) {
                     $q->where('nama', 'like', '%'.$search.'%')
                         ->orWhere('nia', 'like', '%'.$search.'%')

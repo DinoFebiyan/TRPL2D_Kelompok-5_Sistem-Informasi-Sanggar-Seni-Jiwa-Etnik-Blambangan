@@ -18,7 +18,7 @@ class LogAktivitasController extends Controller
         $query = LogAktivitas::with('user');
 
         // 1. Global Search (Mencari teks aktivitas dan nama user aktor log)
-        if (! empty($search)) {
+        if ($request->filled('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('aktivitas', 'like', '%'.$search.'%')
                     ->orWhereHas('user', function ($userQuery) use ($search) {

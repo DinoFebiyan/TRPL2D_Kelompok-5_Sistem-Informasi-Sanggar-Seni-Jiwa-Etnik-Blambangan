@@ -24,7 +24,7 @@ class AdminController extends Controller
         $query = User::where('peran', 'admin');
 
         // 1. Logika Global Search
-        if (! empty($search)) {
+        if ($request->filled('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")

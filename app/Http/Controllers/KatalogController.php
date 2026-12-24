@@ -70,7 +70,7 @@ class KatalogController extends Controller
         $query = Katalog::with(['galeri', 'user']);
 
         // 3. Tambahkan Logika Global Search (Mencari di Nama, Kategori, Deskripsi, dan Stok)
-        if (! empty($search)) {
+        if ($request->filled('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('nama_katalog', 'like', '%'.$search.'%')
                     ->orWhere('kategori', 'like', '%'.$search.'%')

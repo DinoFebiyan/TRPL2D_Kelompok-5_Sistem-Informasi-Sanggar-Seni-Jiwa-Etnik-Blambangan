@@ -55,7 +55,7 @@ class EventController extends Controller
         $query = Event::with(['user', 'galeri']);
 
         // 1. Logika Global Search Multi Kolom
-        if (! empty($search)) {
+        if ($request->filled('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('nama', 'like', '%'.$search.'%')
                     ->orWhere('lokasi', 'like', '%'.$search.'%')

@@ -70,7 +70,7 @@ class BeritaController extends Controller
         $query = Berita::with(['user', 'galeri']);
 
         // 1. Global Search (Judul, Isi Berita, Nama Penulis)
-        if (! empty($search)) {
+        if ($request->filled('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('judul', 'like', '%'.$search.'%')
                     ->orWhere('isi_berita', 'like', '%'.$search.'%')

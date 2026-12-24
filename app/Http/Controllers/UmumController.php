@@ -34,12 +34,17 @@ class UmumController extends Controller
         // BUG-22: landing page hanya menampilkan agenda event mendatang.
         $events = Event::mendatang()->orderBy('tanggal', 'asc')->take(3)->get();
 
-        $blankDays = 5;
-        $daysInMonth = 31;
+        // BUG-15: posisi hari pertama dan panjang bulan dihitung dari bulan
+        // yang ditampilkan (termasuk tahun kabisat), bukan konstanta tetap.
+        $bulanKalender = Carbon::now()->startOfMonth();
+        $blankDays = (int) $bulanKalender->dayOfWeek;
+        $daysInMonth = (int) $bulanKalender->daysInMonth;
+        $hariIni = (int) Carbon::now()->day;
+
         // BUG-22: kalender hanya menandai tanggal event mendatang pada bulan berjalan.
         $eventDays = Event::mendatang()
-            ->whereMonth('tanggal', Carbon::now()->month)
-            ->whereYear('tanggal', Carbon::now()->year)
+            ->whereMonth('tanggal', $bulanKalender->month)
+            ->whereYear('tanggal', $bulanKalender->year)
             ->pluck('tanggal')
             ->map(function ($tgl) {
                 return (int) Carbon::parse($tgl)->format('d');
@@ -55,6 +60,8 @@ class UmumController extends Controller
             'beritaTerbaru',
             'galeri',
             'events',
+            'bulanKalender',
+            'hariIni',
             'blankDays',
             'daysInMonth',
             'eventDays'
@@ -69,7 +76,7 @@ class UmumController extends Controller
         $profil = ProfilSanggar::with('headers')->first();
         $query = Berita::where('status', 'tayang')->with(['user', 'galeri']);
 
-        if (! empty($search)) {
+        if ($request->filled('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('judul', 'like', '%'.$search.'%')
                     ->orWhere('isi_berita', 'like', '%'.$search.'%');
@@ -109,7 +116,7 @@ class UmumController extends Controller
         $profil = ProfilSanggar::with('headers')->first();
         $query = Event::with('galeri');
 
-        if (! empty($search)) {
+        if ($request->filled('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('nama', 'like', '%'.$search.'%')
                     ->orWhere('lokasi', 'like', '%'.$search.'%');
@@ -141,11 +148,12 @@ class UmumController extends Controller
             $query->mendatang();
         }
 
-        // BUG-78/79: kalender publik dibatasi agar query tidak tumbuh tanpa batas.
+        // BUG-16: data kalender memuat seluruh event yang sesuai filter
+        // status/pencarian. Batas 200 event sebelumnya menggugurkan agenda
+        // terdekat karena diambil dari tanggal paling akhir.
         $allEvents = (clone $query)
             ->orderBy('tanggal', 'desc')
             ->orderBy('id', 'desc')
-            ->take(200)
             ->get();
         $events = $query->orderBy('tanggal', 'desc')->orderBy('id', 'desc')->paginate(3)->withQueryString();
         $events->withPath(route('umum.event'));
@@ -181,7 +189,7 @@ class UmumController extends Controller
         $profil = ProfilSanggar::with('headers')->first();
         $query = Katalog::with('galeri');
 
-        if (! empty($search)) {
+        if ($request->filled('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('nama_katalog', 'like', '%'.$search.'%')
                     ->orWhere('deskripsi', 'like', '%'.$search.'%');
@@ -222,7 +230,7 @@ class UmumController extends Controller
         $search = $request->input('search');
         $categories = $request->input('kategori', []);
 
-        if (! empty($search)) {
+        if ($request->filled('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('nama_file', 'like', '%'.$search.'%')
                     ->orWhere('kategori', 'like', '%'.$search.'%');
@@ -281,7 +289,7 @@ class UmumController extends Controller
         }])->where('status', 'aktif');
 
         // Filter berdasarkan pencarian teks
-        if (! empty($search)) {
+        if ($request->filled('search')) {
             $personelQuery->where(function ($q) use ($search) {
                 $q->where('nama', 'like', '%'.$search.'%')
                     ->orWhere('nia', 'like', '%'.$search.'%')
@@ -296,7 +304,7 @@ class UmumController extends Controller
             $personelQuery->whereIn('peran', $peranFilters);
         }
 
-        $isFiltered = ! empty($search) || ! empty($peranFilters);
+        $isFiltered = $request->filled('search') || ! empty($peranFilters);
 
         if ($isFiltered) {
             // Jika sedang melakukan pencarian/filter, tampilkan dalam satu pagination hasil pencarian

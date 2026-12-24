@@ -1124,7 +1124,7 @@
 
       <div class="kalender-grid">
           <div class="cal-widget">
-              <div class="cal-header">{{ \Carbon\Carbon::now()->translatedFormat('F Y') }}</div>
+              <div class="cal-header">{{ ($bulanKalender ?? \Carbon\Carbon::now())->translatedFormat('F Y') }}</div>
               <div class="cal-body">
                   <div class="cal-grid">
                       <span class="day-name">Su</span><span class="day-name">Mo</span><span class="day-name">Tu</span><span class="day-name">We</span><span class="day-name">Th</span><span class="day-name">Fr</span><span class="day-name">Sa</span>
@@ -1136,7 +1136,7 @@
                       @for($i = 1; $i <= ($daysInMonth ?? 30); $i++)
                           @php 
                               $isEvent = in_array($i, $eventDays ?? []); 
-                              $isToday = ($i == date('d') && \Carbon\Carbon::now()->month == date('m'));
+                              $isToday = ($i === ($hariIni ?? \Carbon\Carbon::now()->day));
                           @endphp
                           <span class="{{ $isEvent ? 'event-day' : '' }} {{ $isToday ? 'active-today' : '' }}">
                               {{ $i }}
