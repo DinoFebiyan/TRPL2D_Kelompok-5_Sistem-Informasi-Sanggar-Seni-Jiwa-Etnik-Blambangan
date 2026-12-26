@@ -696,8 +696,26 @@
 </script>
 <!-- Script Filter Modal & Submit -->
 <script>
-    function openFilterModal() { document.getElementById('filterModal').style.display = 'flex'; document.body.style.overflow = 'hidden'; }
-    function closeFilterModal() { document.getElementById('filterModal').style.display = 'none'; document.body.style.overflow = ''; }
+    // BUG-18: simpan pilihan aktif saat modal dibuka, pulihkan saat Batal/ditutup
+    // agar pilihan yang dibatalkan tidak ikut terkirim saat mencari.
+    let filterSnapshot = [];
+    function openFilterModal() {
+        const modal = document.getElementById('filterModal');
+        filterSnapshot = Array.from(modal.querySelectorAll('input[type="checkbox"]')).map(c => c.checked);
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+    function closeFilterModal() {
+        const modal = document.getElementById('filterModal');
+        modal.querySelectorAll('input[type="checkbox"]').forEach((c, i) => {
+            if (i < filterSnapshot.length) {
+                c.checked = filterSnapshot[i];
+                syncCardVisual(c);
+            }
+        });
+        modal.style.display = 'none';
+        document.body.style.overflow = '';
+    }
     window.onclick = function(event) { if (event.target == document.getElementById('filterModal')) closeFilterModal(); }
     function syncCardVisual(c) { let p = c.closest('.filter-checkbox-card'); if (c.checked) p.classList.add('selected-box'); else p.classList.remove('selected-box'); }
     function submitPublicForm() { document.getElementById('formPublicProfil').submit(); }

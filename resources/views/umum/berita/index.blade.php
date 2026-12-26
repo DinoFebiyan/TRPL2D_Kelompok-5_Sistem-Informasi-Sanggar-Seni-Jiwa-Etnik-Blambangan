@@ -546,12 +546,24 @@
 </div>
 
 <script>
-    function openFilterModal() { 
-        document.getElementById('filterModal').style.display = 'flex'; 
+    // BUG-18: simpan pilihan aktif saat modal dibuka, pulihkan saat Batal/ditutup
+    // agar pilihan yang dibatalkan tidak ikut terkirim saat mencari.
+    let filterSnapshot = [];
+    function openFilterModal() {
+        const modal = document.getElementById('filterModal');
+        filterSnapshot = Array.from(modal.querySelectorAll('input[type="checkbox"]')).map(c => c.checked);
+        modal.style.display = 'flex';
         document.body.style.overflow = 'hidden';
     }
-    function closeFilterModal() { 
-        document.getElementById('filterModal').style.display = 'none'; 
+    function closeFilterModal() {
+        const modal = document.getElementById('filterModal');
+        modal.querySelectorAll('input[type="checkbox"]').forEach((c, i) => {
+            if (i < filterSnapshot.length) {
+                c.checked = filterSnapshot[i];
+                syncCardVisual(c);
+            }
+        });
+        modal.style.display = 'none';
         document.body.style.overflow = '';
     }
     window.onclick = function(event) { if (event.target == document.getElementById('filterModal')) closeFilterModal(); }

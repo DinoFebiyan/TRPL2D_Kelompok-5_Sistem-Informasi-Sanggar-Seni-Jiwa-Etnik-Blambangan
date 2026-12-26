@@ -77,10 +77,7 @@ class UmumController extends Controller
         $query = Berita::where('status', 'tayang')->with(['user', 'galeri']);
 
         if ($request->filled('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('judul', 'like', '%'.$search.'%')
-                    ->orWhere('isi_berita', 'like', '%'.$search.'%');
-            });
+            $this->applyLikeSearch($query, ['judul', 'isi_berita'], (string) $search);
         }
 
         if (! empty($categories)) {
@@ -117,10 +114,7 @@ class UmumController extends Controller
         $query = Event::with('galeri');
 
         if ($request->filled('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('nama', 'like', '%'.$search.'%')
-                    ->orWhere('lokasi', 'like', '%'.$search.'%');
-            });
+            $this->applyLikeSearch($query, ['nama', 'lokasi'], (string) $search);
         }
 
         // BUG-22: tanpa filter, publik hanya melihat event mendatang. Filter
@@ -190,10 +184,7 @@ class UmumController extends Controller
         $query = Katalog::with('galeri');
 
         if ($request->filled('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('nama_katalog', 'like', '%'.$search.'%')
-                    ->orWhere('deskripsi', 'like', '%'.$search.'%');
-            });
+            $this->applyLikeSearch($query, ['nama_katalog', 'deskripsi'], (string) $search);
         }
 
         if (! empty($categories)) {
@@ -231,10 +222,7 @@ class UmumController extends Controller
         $categories = $request->input('kategori', []);
 
         if ($request->filled('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('nama_file', 'like', '%'.$search.'%')
-                    ->orWhere('kategori', 'like', '%'.$search.'%');
-            });
+            $this->applyLikeSearch($query, ['nama_file', 'kategori'], (string) $search);
         }
 
         if (! empty($categories)) {
@@ -290,13 +278,7 @@ class UmumController extends Controller
 
         // Filter berdasarkan pencarian teks
         if ($request->filled('search')) {
-            $personelQuery->where(function ($q) use ($search) {
-                $q->where('nama', 'like', '%'.$search.'%')
-                    ->orWhere('nia', 'like', '%'.$search.'%')
-                    ->orWhere('jabatan', 'like', '%'.$search.'%')
-                    ->orWhere('deskripsi', 'like', '%'.$search.'%')
-                    ->orWhere('prestasi', 'like', '%'.$search.'%');
-            });
+            $this->applyLikeSearch($personelQuery, ['nama', 'nia', 'jabatan', 'deskripsi', 'prestasi'], (string) $search);
         }
 
         // Filter berdasarkan kategori peran (Checkbox)
@@ -330,5 +312,32 @@ class UmumController extends Controller
         }
 
         return view('umum.profil.index', compact('profil', 'pengurus', 'pelatih', 'anggota', 'personels', 'isFiltered'));
+    }
+
+    /**
+     * BUG-20: escape karakter wildcard LIKE agar pencarian bersifat literal.
+     * Memakai '!' sebagai escape character (bukan backslash) karena SQLite
+     * tidak mengenali backslash sebagai escape default, sedangkan MySQL
+     * memperlakukan backslash sebagai escape string literal.
+     */
+    private function escapeLikeTerm(string $term): string
+    {
+        return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term);
+    }
+
+    /**
+     * Terapkan pencarian literal pada beberapa kolom dengan aturan ESCAPE
+     * yang identik di SQLite dan MySQL.
+     */
+    private function applyLikeSearch($query, array $columns, string $term): void
+    {
+        $pattern = '%'.$this->escapeLikeTerm($term).'%';
+
+        $query->where(function ($q) use ($columns, $pattern) {
+            foreach ($columns as $index => $column) {
+                $method = $index === 0 ? 'whereRaw' : 'orWhereRaw';
+                $q->{$method}($column." LIKE ? ESCAPE '!'", [$pattern]);
+            }
+        });
     }
 }

@@ -590,9 +590,21 @@
                 </form>
 
                 {{-- Judul Penanda saat Filter Tanggal Aktif --}}
+                @php
+                    // BUG-19: reset hanya menghapus pilihan tanggal; pencarian dan
+                    // status yang sedang aktif tetap dibawa pada URL tujuan.
+                    $resetTanggalParams = [];
+                    if (is_string(request('search')) && request('search') !== '') {
+                        $resetTanggalParams['search'] = request('search');
+                    }
+                    $statusAktif = request('status');
+                    if (is_array($statusAktif) && $statusAktif !== []) {
+                        $resetTanggalParams['status'] = array_values(array_filter($statusAktif, 'is_string'));
+                    }
+                @endphp
                 <div id="header-filter-tanggal" style="display: none;">
                     <h3>Menampilkan Acara Tanggal: <span id="label-tanggal-pilihan">-</span></h3>
-                    <a href="{{ route('umum.event') }}" class="{{ request()->routeIs('umum.event*') ? 'active' : '' }}">Reset Pilihan Tanggal</a>
+                    <a href="{{ route('umum.event', $resetTanggalParams) }}" class="{{ request()->routeIs('umum.event*') ? 'active' : '' }}">Reset Pilihan Tanggal</a>
                 </div>
 
                 {{-- Container Utama List Acara --}}
@@ -661,12 +673,24 @@
 </div>
 
 <script>
-    function openFilterModal() { 
-        document.getElementById('filterModal').style.display = 'flex'; 
+    // BUG-18: simpan pilihan aktif saat modal dibuka, pulihkan saat Batal/ditutup
+    // agar pilihan yang dibatalkan tidak ikut terkirim saat mencari.
+    let filterSnapshot = [];
+    function openFilterModal() {
+        const modal = document.getElementById('filterModal');
+        filterSnapshot = Array.from(modal.querySelectorAll('input[type="checkbox"]')).map(c => c.checked);
+        modal.style.display = 'flex';
         document.body.style.overflow = 'hidden';
     }
-    function closeFilterModal() { 
-        document.getElementById('filterModal').style.display = 'none'; 
+    function closeFilterModal() {
+        const modal = document.getElementById('filterModal');
+        modal.querySelectorAll('input[type="checkbox"]').forEach((c, i) => {
+            if (i < filterSnapshot.length) {
+                c.checked = filterSnapshot[i];
+                syncCardVisual(c);
+            }
+        });
+        modal.style.display = 'none';
         document.body.style.overflow = '';
     }
     
